@@ -1,17 +1,140 @@
-import * as T from 'three';import {content} from './content.js';import './style.css';
-const $=s=>document.querySelector(s);import {createJourney} from './journey.js';
-const host=document.createElement('div');host.id='journey-scene';$('#scene').replaceWith(host);let journey;try{journey=createJourney(host)}catch(e){document.body.classList.add('fallback')}
-const chapters=['Ngôi làng mùa đông','Căn phòng bí mật','Những món quà kỷ niệm','Đường hầm ký ức','Điều anh muốn nói','Only For You'];let chapter=0;
-const nav=document.createElement('section');nav.className='chapter-nav';const label=document.createElement('p');const back=document.createElement('button');back.textContent='‹';back.setAttribute('aria-label','Cảnh trước');const forward=document.createElement('button');forward.textContent='Bắt đầu hành trình';nav.append(back,label,forward);document.querySelector('main').prepend(nav);
-function changeChapter(i){chapter=Math.max(0,Math.min(5,i));journey?.setStage(chapter);document.body.dataset.chapter=chapter;label.textContent='0'+(chapter+1)+' / 06 · '+chapters[chapter];back.disabled=chapter===0;forward.textContent=chapter===5?'Xem lại từ đầu':chapter===0?'Bắt đầu hành trình':'Tiếp tục ›';$('#intro').hidden=chapter!==0;$('#gifts').hidden=chapter!==2&&chapter!==3;$('#letter').hidden=chapter!==4||opened.size!==4;videoButton.hidden=chapter!==3||!videos.length;if(chapter===4&&opened.size!==4)label.textContent+=' · Mở đủ 4 album để đọc thư';if(chapter===5)label.textContent='Merry Christmas · Only For You ♥'}
-back.onclick=()=>changeChapter(chapter-1);forward.onclick=()=>changeChapter(chapter===5?0:chapter+1);
-let group=0,index=0,opened=new Set();const album=$('#album');function show(){let p=content.photos[group*5+index];$('#heading').textContent=content.groups[group];$('#photo').replaceChildren();if(p.src){let img=new Image();img.src=p.src;img.alt='Ảnh '+p.id;$('#photo').append(img)}else $('#photo').textContent='Ảnh '+String(p.id).padStart(2,'0');$('#caption').textContent=[p.date,p.caption].filter(Boolean).join(' · ');$('#count').textContent=(index+1)+'/5';$('#prev').disabled=index===0;$('#next').disabled=index===4}
-$('#start').onclick=()=>changeChapter(1);content.groups.forEach((name,i)=>{let b=document.createElement('button');b.textContent='🎁 '+name;b.onclick=()=>{group=i;index=0;opened.add(i);b.textContent='✓ '+name;show();album.showModal();$('#letter').hidden=chapter!==4||opened.size!==4};$('#gifts').append(b)});$('#prev').onclick=()=>{if(index>0){index--;show()}};$('#next').onclick=()=>{if(index<4){index++;show()}};$('#close').onclick=()=>album.close();let start;$('#photo').addEventListener('touchstart',e=>start=e.touches[0].clientX,{passive:true});$('#photo').addEventListener('touchend',e=>{let d=e.changedTouches[0].clientX-start;if(Math.abs(d)>40){index=Math.max(0,Math.min(4,index+(d<0?1:-1)));show()}});const letterDialog=document.createElement('dialog');letterDialog.className='love-letter';const envelope=document.createElement('div');envelope.className='envelope';const seal=document.createElement('button');seal.className='seal';seal.textContent='♥';seal.setAttribute('aria-label','Mở dấu sáp');const paper=document.createElement('article');paper.className='letter-paper';paper.hidden=true;const closeLetter=document.createElement('button');closeLetter.textContent='Về cây thông';closeLetter.onclick=()=>letterDialog.close();envelope.append(seal);letterDialog.append(envelope,paper,closeLetter);document.body.append(letterDialog);seal.onclick=()=>{envelope.classList.add('unsealed');paper.hidden=false;paper.replaceChildren();const title=document.createElement('h2');title.textContent='Gửi '+content.nickname;const photo=content.photos[19];const frame=document.createElement('div');frame.className='final-photo';if(photo.src){const img=new Image();img.src=photo.src;img.alt='Ảnh 20';frame.append(img)}else frame.textContent='Ảnh 20';const msg=document.createElement('p');msg.textContent=content.letter.replace('[biệt danh]',content.nickname);const sign=document.createElement('p');sign.className='signature';sign.textContent=content.sender;paper.append(title,frame,msg,sign)};$('#letter').onclick=()=>{envelope.classList.remove('unsealed');paper.hidden=true;letterDialog.showModal()};
-const picker=document.createElement('input');picker.type='file';picker.accept='image/*,video/*';picker.multiple=true;picker.hidden=true;
-const local=document.createElement('button');local.textContent='Chọn ảnh và video riêng tư';local.onclick=()=>picker.click();document.querySelector('main').append(local,picker);
-let urls=[];let videos=[];const status=document.createElement('small');document.querySelector('main').append(status);
-picker.onchange=()=>{urls.forEach(URL.revokeObjectURL);urls=[];videos=[];content.photos.forEach(p=>p.src='');let n=0;for(const file of picker.files){if(file.type.startsWith('image/')&&n<20){const u=URL.createObjectURL(file);urls.push(u);content.photos[n++].src=u}else if(file.type.startsWith('video/')){const u=URL.createObjectURL(file);urls.push(u);videos.push(u)}}status.textContent=n+'/20 ảnh · '+videos.length+' video · chỉ trên thiết bị này';videoButton.hidden=chapter!==3||!videos.length;journey?.photos(content.photos);};
-const videoButton=document.createElement('button');videoButton.textContent='Xem video kỷ niệm';videoButton.hidden=true;document.querySelector('main').append(videoButton);
-const vd=document.createElement('dialog');const player=document.createElement('video');player.controls=true;player.playsInline=true;player.style.cssText='width:100%;max-height:65svh';const nextVideo=document.createElement('button');nextVideo.textContent='Video tiếp theo';const closeVideo=document.createElement('button');closeVideo.textContent='Đóng';let vi=0;function playVideo(){player.src=videos[vi];}videoButton.onclick=()=>{vi=0;playVideo();vd.showModal()};nextVideo.onclick=()=>{vi=(vi+1)%videos.length;playVideo()};closeVideo.onclick=()=>vd.close();vd.addEventListener('close',()=>player.pause());vd.append(player,nextVideo,closeVideo);document.body.append(vd);
-
-changeChapter(0);
+import './style.css'
+import {content,createDraw} from './content.js'
+const $=s=>document.querySelector(s)
+const audio=$('audio'),dialog=$('dialog'),view=$('#view')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const draw=createDraw(content.wishes)
+const boxCount=4
+let chosen,lift,opening=false,epoch=0,typing,loaded,paused=false
+audio.volume=.38
+function ensureMusic(){
+ if(document.hidden||!audio.paused)return
+ if(audio.error)audio.load()
+ audio.play().catch(()=>{})
+}
+for(const event of ['pointerup','touchend','click','keydown','pageshow'])
+ window.addEventListener(event,ensureMusic,{capture:true,passive:true})
+document.addEventListener('visibilitychange',ensureMusic)
+ensureMusic()
+function gallery(){
+ return fetch('/api/gallery',{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw Error()
+  return r.json()
+ }).then(data=>{
+  const list=data.filter(m=>!m.video)
+  data.filter(m=>m.video).forEach((m,i)=>list.splice(2+4*i,0,m))
+  return list
+ }).catch(()=>[])
+}
+function start(index){
+ if(!Number.isInteger(index)||index<0||index>=boxCount)return
+ if(opening||dialog.open)return
+ chosen=null
+ opening=true
+ ensureMusic()
+ $('#hello').hidden=true
+ lift?.(index)
+ loaded=gallery()
+ setTimeout(()=>{
+  view.innerHTML='<div id="envelope"><button id="seal" aria-label="Mở thư"><b>✦</b></button><p>Chạm dấu sáp để mở thư</p></div>'
+  dialog.showModal()
+  $('#seal').onclick=read
+  opening=false
+ },reduced?0:1150)
+}
+function cleanup(){
+ epoch++;clearInterval(typing)
+ view.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()})
+ view.replaceChildren()
+ dialog.className=''
+ lift?.(-1)
+ $('#hello').hidden=false
+}
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=cleanup
+function playFilm(el){
+ el.muted=el.defaultMuted=el.playsInline=el.loop=true
+ el.controls=false;el.disablePictureInPicture=true
+ el.play().catch(()=>{})
+}
+function freeze(value){
+ paused=value
+ $('#rain').classList.toggle('paused',paused)
+ $('#stop').textContent=value?'Tiếp tục rơi':'Dừng ảnh rơi'
+ for(const el of view.querySelectorAll('video'))value?el.pause():playFilm(el)
+}
+function scatter(items,run){
+ const rain=$('#rain')
+ if(!items.length){$('#stop').textContent='Tải lại kỷ niệm';$('#stop').onclick=()=>{loaded=gallery();read()};return}
+ let seq=0
+ function drop(){
+  if(!dialog.open||epoch!==run)return
+  const i=seq++,item=items[i%items.length]
+  const side=i%2,card=document.createElement('div')
+  card.className='print'
+  const media=document.createElement(item.video?'video':'img')
+  const turn=(side?1:-1)*(7+Math.random()*13)
+  card.style.setProperty('--tilt',turn+'deg')
+  card.style.setProperty('--lane',(side?89:11)+(Math.random()-.5)*8+'%')
+  card.style.setProperty('--drift',(side?-1:1)*(6+Math.random()*16)+'vw')
+  card.style.setProperty('--tape',['#8c293c','#34715c','#c5a05e'][i%3])
+  card.style.animationDuration=(9+Math.random()*1.6)+'s'
+  let visible=false
+  function release(){
+   if(visible||epoch!==run)return
+   visible=true
+   if(!card.isConnected)rain.append(card)
+   if(item.video&&!paused)playFilm(media)
+  }
+  if(item.video){
+   media.defaultMuted=media.muted=media.playsInline=media.loop=true
+   media.preload='metadata'
+   media.onloadedmetadata=()=>{card.style.visibility='';release()}
+  }else{media.alt='';media.onload=release}
+  media.onerror=()=>{if(media.hasAttribute('src'))card.remove()}
+  card.append(media)
+  media.src=item.url+(item.video?'#t=0.05':'')
+  if(item.video){rain.append(card);card.style.visibility='hidden';if(!paused)playFilm(media)}
+  card.onanimationend=()=>{card.remove();if(item.video){media.pause();media.removeAttribute('src');media.load()}}
+ }
+ let last=0
+ function animate(t){
+  if(!dialog.open||epoch!==run)return
+  if(!paused&&!document.hidden&&(!last||t-last>1810)){last=t;drop()}
+  requestAnimationFrame(animate)
+ }
+ if(!reduced)requestAnimationFrame(animate)
+ else{
+  rain.classList.add('still')
+  for(let i=0;i<Math.min(4,items.length);i++)drop()
+  $('#stop').hidden=true
+ }
+}
+async function read(){
+ const run=++epoch
+ clearInterval(typing);paused=false
+ dialog.className='reading'
+ view.innerHTML='<div id="rain" aria-hidden="true"></div><article><small>✦　 MERRY CHRISTMAS　 ✦</small><h2></h2><p></p><address></address><div class="heart">✦</div></article><button id="stop">Dừng ảnh rơi</button>'
+ const wish=(chosen ??= draw())
+ $('article h2').textContent=wish.title
+ const body=$('article p'),words=wish.text.split(' ')
+ const finish=()=>{clearInterval(typing);body.textContent=words.join(' ');$('address').textContent=content.sender}
+ let count=0
+ $('article').onclick=finish
+ if(reduced)finish()
+ else typing=setInterval(()=>{body.textContent=words.slice(0,++count).join(' ');if(count>=words.length)finish()},85)
+ $('#stop').onclick=()=>freeze(!paused)
+ const items=await loaded
+ if(epoch===run&&dialog.open)scatter(items,run)
+}
+window.goal=34
+import('./journey.js').then(mod=>{lift=mod.room($('#room'),start)}).catch(()=>{
+ $('#hint').hidden=true
+ $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div><div class="boxes"></div>'
+ Array.from({length:boxCount}).forEach((_,i)=>{
+  const box=document.createElement('button')
+  box.setAttribute('aria-label','Hộp quà '+(i+1))
+  box.onclick=()=>start(i)
+  $('.boxes').append(box)
+ })
+}).finally(()=>requestAnimationFrame(()=>window.goal=100))

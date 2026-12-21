@@ -1,1 +1,24 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Merry Christmas 2026 · Giáng sinh của hai đứa</title></head><body><canvas id="scene"></canvas><main><h1>Merry Christmas 2026</h1><p>Giáng sinh của hai đứa</p><section id="intro"><p>Giáng sinh này, anh có một món quà cho em</p><button id="start">Mở quà</button></section><section id="gifts" hidden></section><button id="letter" hidden>💌 Mở dấu sáp</button></main><dialog id="album"><h2 id="heading"></h2><div id="photo"></div><p id="caption"></p><button id="prev">‹</button><span id="count"></span><button id="next">›</button><button id="close">Về cây thông</button></dialog><script type="module" src="/src/main.js"></script></body></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Merry Christmas · Giáng sinh 2026</title>
+<style>
+body{margin:0;background:#081e1e;color:#fff2d3}
+#load{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#20483e,#041313);transition:opacity .6s}
+#load i{font:italic 38px Georgia}#load b{font-size:54px;color:#ffd68a;animation:pulse 1.1s infinite alternate}#load div{height:2px;margin:25px 0 14px;background:#ffffff26}#line{display:block;height:100%;background:#ffd180;box-shadow:0 0 10px orange;width:0}
+@keyframes pulse{to{filter:drop-shadow(0 0 18px orange)}}
+</style></head><body>
+<div id="load"><b>✦</b><i>Merry Christmas</i><div><span id="line"></span></div><output>0%</output><noscript>Hãy bật JavaScript để mở thiệp</noscript></div>
+<script>
+let n=0;window.goal=18
+const timer=setInterval(()=>{
+ n=Math.min(n+1,window.goal)
+ document.querySelector('output').textContent=n+'%'
+ document.querySelector('#line').style.width=n+'%'
+ if(n===100){clearInterval(timer);const el=document.querySelector('#load');setTimeout(()=>el.style.opacity=0,320);setTimeout(()=>el.remove(),950)}
+},18)
+setTimeout(()=>{if(n<100)document.querySelector('#load').insertAdjacentHTML('beforeend','<button onclick="location.reload()">Tải lại thiệp</button>')},15000)
+</script>
+<div id="room"></div>
+<header><span>✧　 NOËL　/　2026</span><span id="hint">Chạm đúp để xem toàn cảnh</span></header>
+<main><section id="hello"><h1>Merry Christmas</h1><p>Chạm vào một hộp quà dưới gốc cây nhé.</p></section></main>
+<dialog><button id="close" aria-label="Đóng">×</button><div id="view"></div></dialog>
+<audio autoplay loop preload="auto" src="/api/music"></audio>
+<script type="module" src="/src/main.js"></script></body></html>
