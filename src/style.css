@@ -30,3 +30,12 @@ dialog.zoom{width:100%;max-width:none;height:100%;max-height:none;border:0;borde
 .zoom #close{z-index:2}
 @media(min-aspect-ratio:6/5){main{inset:0 49% 0 0;display:grid;place-items:center;padding:20px;background:linear-gradient(90deg,#041616db,transparent)}}
 @media(max-width:480px){main{padding-bottom:max(22px,env(safe-area-inset-bottom))}p{font-size:16px;max-width:295px;margin:9px auto 14px}small{font-size:10px}}
+#strip{display:flex;gap:12px;justify-content:center;perspective:720px;padding:16px 0 5px}
+#strip button{width:min(21vw,94px);height:min(24vw,116px);padding:4px 4px 12px;background:#fff4da;border-radius:2px;box-shadow:0 10px 19px #0008;animation:floatIn .7s both}
+#strip img{width:100%;height:100%;object-fit:contain;cursor:pointer}
+#strip button:first-child{--turn:26deg}
+#strip button:last-child{--turn:-26deg}
+@keyframes floatIn{from{opacity:0;transform:translateY(30px) rotateY(80deg)}to{transform:rotateY(var(--turn,0deg))}}
+figure{animation:turn .36s ease-out}
+@keyframes turn{from{opacity:.25;transform:perspective(900px) rotateY(35deg)}}
+@media(prefers-reduced-motion:reduce){figure,#strip button{animation:none}}

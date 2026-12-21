@@ -117,6 +117,30 @@ export function room(host,select){
   box(0,h/2,0,.13,h+.16,w+.07,gold,p);box(0,h/2,0,w+.07,h+.16,.13,gold,p)
   for(let k of [-1,1]){let bow=put(p,new T.TorusGeometry(.132,.031,8,24),gold,k*.14,h+.19,0);bow.scale.set(1.3,.65,1);bow.rotation.z=k*.5}
  }
+ const frames=[]
+ function hang(images){
+  if(frames.length)return
+  images.forEach(({img,i},j)=>{
+   const f=new T.Group(),a=[-.74,.38,-.22][j],y=[2.38,3.18,4.28][j],r=2.58-(y-.7)*.375
+   f.position.set(r*Math.sin(a),y,r*Math.cos(a))
+   f.rotation.set(0,a,[.12,-.1,.08][j])
+   group.add(f);frames.push(f);f.userData.index=i
+   box(0,0,0,.69,.85,.05,gold,f)
+   box(0,0,.036,.64,.8,.025,lit(0xfff3d9),f)
+   box(0,.57,0,.014,.31,.014,gold,f)
+   const paint=()=>{
+    const w=img.naturalWidth,h=img.naturalHeight
+    if(!w||!h)return
+    const c=document.createElement('canvas'),ratio=Math.min(480/w,600/h)
+    c.width=w*ratio;c.height=h*ratio
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+    const size=Math.min(.586/w,.71/h)
+    put(f,new T.PlaneGeometry(w*size,h*size),new T.MeshBasicMaterial({map,toneMapped:false}),0,.014,.055)
+   }
+   if(img.complete)paint();else img.addEventListener('load',paint,{once:true})
+  })
+ }
  window.goal=78
  let wide,zoom=0,open=false,drag,angle=0,prev=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -135,6 +159,9 @@ export function room(host,select){
   if(!tap)return
   const ray=new T.Raycaster()
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+  for(const f of frames){
+   if(f.getWorldPosition(new T.Vector3()).z>0&&ray.intersectObject(f,true).length){select(f.userData.index);return}
+  }
   if(ray.intersectObject(parcels,true).length)select()
  }
  function frame(t){
@@ -153,5 +180,5 @@ export function room(host,select){
   group.rotation.y=angle;warm.intensity=19+zoom*12;renderer.render(scene,cam)
  }
  frame(0);renderer.setAnimationLoop(frame)
- return ()=>{open=true}
+ return images=>{open=true;hang(images)}
 }

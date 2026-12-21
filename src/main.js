@@ -13,13 +13,35 @@ function sound(on){
  })
 }
 music.onclick=()=>sound(!play)
-function start(){
+const portraits=[]
+let loading=true,failed=false
+const gallery=fetch('/api/gallery',{cache:'no-store'}).then(r=>{
+ if(!r.ok)throw Error()
+ return r.json()
+}).then(data=>{
+ items=data.filter(x=>!x.video)
+ const videos=data.filter(x=>x.video)
+ videos.forEach((m,i)=>items.splice(Math.min(2+i*4,items.length),0,m))
+ const strip=document.createElement('div')
+ strip.id='strip'
+ items.map((m,i)=>({...m,i})).filter(m=>!m.video).slice(0,3).forEach(m=>{
+  const b=document.createElement('button'),img=new Image()
+  b.setAttribute('aria-label','Ảnh '+(m.i+1))
+  img.loading='lazy';img.src=m.url;b.append(img);portraits.push({img,i:m.i})
+  b.onclick=()=>{index=m.i;album()}
+  strip.append(b)
+ })
+ if(strip.children.length)$('#actions').prepend(strip)
+ if(started)openScene?.(portraits)
+}).catch(()=>{failed=true}).finally(()=>loading=false)
+function start(pos){
+ if(Number.isInteger(pos))index=pos
  if(started)return album()
  started=true
  if(!play)sound(true)
  $('#hello').hidden=true
  $('#actions').hidden=false
- openScene?.()
+ openScene?.(portraits)
 }
 $('#start').onclick=start
 $('#album').onclick=album
@@ -48,9 +70,16 @@ function zoom(img){
   img.onclick=()=>{dialog.classList.remove('zoom');article?read():album()}
  }
 }
-function album(){
+async function album(){
+ if(loading){
+  clear()
+  view.textContent='Đang mở album…'
+  await gallery
+  if(!dialog.open||view.textContent!=='Đang mở album…')return
+ }
  clear()
  view.innerHTML='<small>ALBUM CỦA HAI ĐỨA</small><figure></figure><nav><button id="prev">←</button><span></span><button id="next">→</button></nav><input type="file" accept="image/*,video/*" multiple hidden><button id="choose">Chọn ảnh và video</button> <button id="mail">Thư ♡</button>'
+ $('#choose').hidden=items.length>0
  const frame=$('figure'),m=items[index],list=items.length?items:content.media
  if(m){
   const el=document.createElement(m.video?'video':'img')
@@ -66,7 +95,7 @@ function album(){
  }else{
   frame.style.padding='42px 20px'
   frame.textContent=(list[index].type==='video'?'▷  Video ':'♡  Ảnh ')+String(index+1).padStart(2,'0')
-  frame.insertAdjacentHTML('afterend','<p>Chọn ảnh và video trên máy để xem riêng trong lần mở thiệp này.</p>')
+  frame.insertAdjacentHTML('afterend',failed?'<p>Chưa kết nối được album. Hãy tải lại trang.</p>':'<p>Kho chưa có ảnh hoặc video phù hợp.</p>')
  }
  $('nav span').textContent=(index+1)+' / '+list.length
  function move(d){index=(index+d+list.length)%list.length;album()}
@@ -94,7 +123,9 @@ function letter(){
  view.innerHTML='<button id="seal" aria-label="Mở thư"><b>♥</b></button><p>Chạm dấu sáp để mở thư</p>'
  $('#seal').onclick=read
 }
-function read(){
+async function read(){
+ await gallery
+ if(!dialog.open)return
  clear()
  view.innerHTML='<article><p></p><address></address></article><br><button id="back">Về album</button>'
  $('article p').textContent=content.letter.replace('[biệt danh]',content.nickname)
@@ -104,6 +135,6 @@ function read(){
  $('#back').onclick=album
 }
 window.goal=34
-import('./journey.js').then(mod=>{openScene=mod.room($('#room'),start)}).catch(()=>{
+import('./journey.js').then(mod=>{openScene=mod.room($('#room'),start);if(started)openScene(portraits)}).catch(()=>{
  $('#room').innerHTML='<div style="text-align:center;margin-top:12vh;font-size:52px;color:#ffdc89">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div>'
 }).finally(()=>requestAnimationFrame(()=>window.goal=100))
