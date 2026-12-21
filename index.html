@@ -1,79 +1,25 @@
-<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Merry Christmas 2026 · Giáng sinh của hai đứa</title>
-<body><style>
-html{background:#04191c}
-#veil{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;color:#fff3d9;background:radial-gradient(ellipse at 50% 34%,#22544e,#072628 49%,#031316 92%);overflow:auto;font:16px Georgia;transition:opacity .55s}
-#veil:before{content:"";position:absolute;inset:14px;border:1px solid #e8c68545;border-radius:36px 4px;pointer-events:none}
-#veil section{margin:auto;padding:30px 0;width:min(78vw,360px);text-shadow:none}
-#veil svg{display:block;margin:3vh auto 0;width:min(70vw,36vh,290px);overflow:visible}
-#veil em{font:italic clamp(38px,10vw,61px) Georgia;letter-spacing:-2px}
-#veil span{display:block;font:10px system-ui;letter-spacing:.34em;color:#edcf95}
-#track{margin:28px auto 12px;height:3px;background:#ebd29d32;border-radius:8px}
-#track div{height:100%;width:0;background:linear-gradient(90deg,#ad7148,#ffe2a2);box-shadow:0 0 14px #ffc75e;position:relative}
-#track div:after{content:"✦";position:absolute;right:-8px;top:-10px;font-size:19px;text-shadow:0 0 12px gold}
-#veil output{display:flex;justify-content:space-between;color:#edd5ab;font:14px Georgia}
-#veil strong{font-weight:normal}
-#veil .flakes{animation:drift 4s linear infinite}
-#veil .light{animation:warm 1.8s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate(-9px,38px)}}
-@keyframes warm{to{opacity:.52}}
-#veil a{display:inline-block;padding:12px;color:#ffda97}
-</style>
-<div id="veil"><section>
-<span>CHRISTMAS　·　2026</span>
-<svg viewBox="0 0 260 260" aria-hidden="true">
-<defs>
-<radialGradient id="glass" cx=".4" cy=".3" r=".75"><stop stop-color="#388284"/><stop offset=".78" stop-color="#0e3545"/><stop offset="1" stop-color="#a4cebd"/></radialGradient>
-<linearGradient id="brass"><stop stop-color="#804831"/><stop offset=".4" stop-color="#ffe6a8"/><stop offset="1" stop-color="#ad6934"/></linearGradient>
-<clipPath id="orb"><circle cx="130" cy="120" r="104"/></clipPath>
-<pattern id="dots" width="43" height="38" patternUnits="userSpaceOnUse"><circle cx="6" cy="3" r="1.4" fill="white"/><circle cx="27" cy="26" r=".8" fill="white"/></pattern>
-<path id="fir" d="M0 0l-13 32h5l-13 24h8l-15 25h56L13 56h8L8 32h5Z" fill="#0a3537" stroke="#cde1cf" stroke-width="2"/>
-</defs>
-<circle cx="130" cy="120" r="111" fill="none" stroke="#dfba76" opacity=".5"/>
-<circle cx="130" cy="120" r="104" fill="url(#glass)" stroke="#f9dea3"/>
-<g clip-path="url(#orb)">
-<circle cx="162" cy="68" r="19" fill="#ffedbb" class="light"/>
-<path d="M15 155L70 76l51 64 68-51 70 77v64H15" fill="#537f83"/>
-<use href="#fir" x="65" y="86"/><use href="#fir" x="198" y="99"/>
-<path d="M85 174v-48l40-35 46 36v47" fill="#803d2d"/>
-<path d="M77 133l48-44 54 44" stroke="#fff3de" stroke-width="10" stroke-linejoin="round" fill="none"/>
-<path class="light" fill="#ffd27e" d="M97 136h16v17H97zM143 136h16v17h-16zM120 140h16v32h-16z"/>
-<path d="M0 164Q68 145 133 173T260 150V240H0" fill="#e9e9d8"/>
-<path d="M0 200Q135 155 260 182V240H0" fill="#adccce"/>
-<rect class="flakes" x="0" y="-45" width="290" height="290" fill="url(#dots)"/>
-<path d="M45 94Q54 52 102 36" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round" fill="none"/>
-</g>
-<path fill="url(#brass)" d="M66 210h128l11 23H55z"/><path fill="#762336" d="M65 214h130l5 12H60z"/>
-<g fill="#ffde9b" font-size="23"><text x="8" y="62">✦</text><text x="229" y="172">✦</text><text x="118" y="24">✦</text></g>
-</svg>
-<em>Only for You</em>
-<div id="track"><div></div></div>
-<output><strong>Đang mở thiệp…</strong><span>0%</span></output>
-<noscript><p>Trình xem đang tắt JavaScript. Hãy mở thiệp trong trình duyệt.</p></noscript>
-</section></div>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Only for You · Giáng sinh 2026</title>
+<style>
+body{margin:0;background:#081e1e;color:#fff2d3}
+#load{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#20483e,#041313);transition:opacity .6s}
+#load i{font:italic 38px Georgia}#load b{font-size:54px;color:#ffd68a;animation:pulse 1.1s infinite alternate}#load div{height:2px;margin:25px 0 14px;background:#ffffff26}#line{display:block;height:100%;background:#ffd180;box-shadow:0 0 10px orange;width:0}
+@keyframes pulse{to{filter:drop-shadow(0 0 18px orange)}}
+</style></head><body>
+<div id="load"><b>✦</b><i>Only for You</i><div><span id="line"></span></div><output>0%</output><noscript>Hãy bật JavaScript để mở thiệp</noscript></div>
 <script>
-(()=>{
- const veil=document.querySelector('#veil'), label=veil.querySelector('strong')
- let value=0,target=0,prev=0,finished=false
- const timeout=setTimeout(()=>{
- if(!finished){label.textContent='Tải lâu hơn dự kiến';veil.querySelector('section').insertAdjacentHTML('beforeend','<a href="">Tải lại thiệp</a>')}
- },18000)
- function tick(t){
-  if(!prev)prev=t
-  value=Math.min(target,value+Math.min(50,t-prev)*.055)
-  prev=t
-  veil.querySelector('#track div').style.width=value+'%'
-  veil.querySelector('output span').textContent=Math.floor(value)+'%'
-  label.textContent=value<20?'Đang thắp đèn…':value<70?'Đang chuẩn bị album…':value<100?'Đang dựng khung cảnh…':'Thiệp đã sẵn sàng'
-  if(value<100)requestAnimationFrame(tick)
-  else{finished=true;clearTimeout(timeout);setTimeout(()=>{veil.style.opacity=0;setTimeout(()=>veil.remove(),560)},450)}
- }
- window.loadedStep=n=>{target=Math.max(n,target)}
- loadedStep(12)
- requestAnimationFrame(tick)
-})()
+let n=0;window.goal=18
+const timer=setInterval(()=>{
+ n=Math.min(n+1,window.goal)
+ document.querySelector('output').textContent=n+'%'
+ document.querySelector('#line').style.width=n+'%'
+ if(n===100){clearInterval(timer);const el=document.querySelector('#load');setTimeout(()=>el.style.opacity=0,320);setTimeout(()=>el.remove(),950)}
+},18)
+setTimeout(()=>{if(n<100)document.querySelector('#load').insertAdjacentHTML('beforeend','<button onclick="location.reload()">Tải lại thiệp</button>')},15000)
 </script>
-<div id="journey-scene"></div><div id="snow"></div>
-<main><header>✦　 CHRISTMAS　·　2026 　✦</header>
-<section id="page"></section><footer></footer></main>
-<dialog><button aria-label="Đóng">×</button><img alt="Ảnh trọn khung"></dialog>
+<div id="room"></div>
+<header><span>✧　 NOËL　/　2026</span><button id="music" aria-label="Bật nhạc">♫　Bật nhạc</button></header>
+<main><section id="hello"><small>✦　 GIÁNG SINH CỦA HAI ĐỨA　 ✦</small><h1>Only for You</h1><p>Giáng sinh này, anh có một món quà cho em</p><button id="start" class="gold">Mở quà　 ⟶</button></section>
+<section id="actions" hidden><p>Vuốt để xoay cây · Chạm vào món quà</p><button id="album" class="gold">Xem album</button> <button id="letter">Thư gửi em ♡</button></section></main>
+<dialog><button id="close" aria-label="Đóng">×</button><div id="view"></div></dialog>
+<audio loop preload="none" src="/api/music"></audio>
 <script type="module" src="/src/main.js"></script></body></html>

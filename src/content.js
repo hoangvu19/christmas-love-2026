@@ -1,4 +1,4 @@
-export const content={nickname:'[biệt danh]',sender:'[tên người gửi]',letter:'Anh không nhớ hết mình đã chụp bao nhiêu tấm ảnh. Nhưng khi chọn lại những khoảnh khắc này, anh nhận ra những lúc anh muốn giữ nhất thường là những lúc rất bình thường, chỉ vì có em ở đó. Giáng sinh vui vẻ nhé, [biệt danh].',
+export const content={nickname:'em',sender:'Anh',letter:'Anh không nhớ hết mình đã chụp bao nhiêu tấm ảnh. Nhưng khi chọn lại những khoảnh khắc này, anh nhận ra những lúc anh muốn giữ nhất thường là những lúc rất bình thường, chỉ vì có em ở đó. Giáng sinh vui vẻ nhé, [biệt danh].',
   // Đổi vị trí các dòng để sắp xếp album.
   media:[
     {id:3, type:'image', caption:'', date:''},
