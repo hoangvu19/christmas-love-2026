@@ -1,9 +1,11 @@
 import './style.css'
-import {content} from './content.js'
+import {content,createDraw} from './content.js'
 const $=s=>document.querySelector(s)
 const audio=$('audio'),dialog=$('dialog'),view=$('#view')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let chosen=0,lift,opening=false,epoch=0,typing,loaded,paused=false
+const draw=createDraw(content.wishes)
+const boxCount=4
+let chosen,lift,opening=false,epoch=0,typing,loaded,paused=false
 audio.volume=.38
 function ensureMusic(){
  if(document.hidden||!audio.paused)return
@@ -25,9 +27,9 @@ function gallery(){
  }).catch(()=>[])
 }
 function start(index){
- if(!content.wishes[index])return
+ if(!Number.isInteger(index)||index<0||index>=boxCount)return
  if(opening||dialog.open)return
- chosen=index
+ chosen=null
  opening=true
  ensureMusic()
  $('#hello').hidden=true
@@ -113,7 +115,7 @@ async function read(){
  clearInterval(typing);paused=false
  dialog.className='reading'
  view.innerHTML='<div id="rain" aria-hidden="true"></div><article><small>✦　 MERRY CHRISTMAS　 ✦</small><h2></h2><p></p><address></address><div class="heart">✦</div></article><button id="stop">Dừng ảnh rơi</button>'
- const wish=content.wishes[chosen]
+ const wish=(chosen ??= draw())
  $('article h2').textContent=wish.title
  const body=$('article p'),words=wish.text.split(' ')
  const finish=()=>{clearInterval(typing);body.textContent=words.join(' ');$('address').textContent=content.sender}
@@ -129,7 +131,7 @@ window.goal=34
 import('./journey.js').then(mod=>{lift=mod.room($('#room'),start)}).catch(()=>{
  $('#hint').hidden=true
  $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div><div class="boxes"></div>'
- content.wishes.forEach((_,i)=>{
+ Array.from({length:boxCount}).forEach((_,i)=>{
   const box=document.createElement('button')
   box.setAttribute('aria-label','Hộp quà '+(i+1))
   box.onclick=()=>start(i)

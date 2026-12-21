@@ -1,22 +1,57 @@
 export const content = {
   sender: 'Vũ',
-  // Theo thứ tự các hộp từ trái sang phải trong phòng.
   wishes: [
     {
       title: 'Một tối được lười',
-      text: 'Chúc bạn tối nay có một chiếc chăn đủ ấm, một bộ phim đủ hay và một cái điện thoại im re vì chẳng ai nhờ vả gì nữa. Riêng tin nhắn chúc Giáng sinh thì cho qua nha.'
+      text: 'Chúc em tối nay có một chiếc chăn đủ ấm, một bộ phim đủ hay và một cái điện thoại im re vì chẳng ai nhờ vả gì nữa. Riêng tin nhắn chúc Giáng sinh của anh thì cho qua nha.'
     },
     {
       title: 'Điều ước bí mật',
-      text: 'Trước khi đọc tiếp, thử nghĩ đến một điều bạn muốn làm mà vẫn còn hơi ngại xem. Mình chúc năm tới bạn có đủ can đảm để thử. Hôm nào làm được, nhớ kể mình nghe đoạn bắt đầu nhé.'
+      text: 'Trước khi đọc tiếp, em thử nghĩ đến một điều em muốn làm mà vẫn còn hơi ngại xem. Anh chúc năm tới em có đủ can đảm để thử. Hôm nào làm được, nhớ kể anh nghe đoạn bắt đầu nhé.'
     },
     {
       title: 'Một chút may mắn',
-      text: 'Mình xin ông già Noel mấy chuyện nhỏ cho bạn rồi. Ra đường gặp toàn đèn xanh, gọi đúng món cuối cùng trước khi quán bán hết, mua một ly trà sữa thì trúng thêm một ly. Ly thứ hai nếu chưa biết cho ai thì…'
+      text: 'Anh xin ông già Noel mấy chuyện nhỏ cho em rồi. Ra đường gặp toàn đèn xanh, gọi đúng món cuối cùng trước khi quán bán hết, mua một ly trà sữa thì trúng thêm một ly. Ly thứ hai nếu chưa biết cho ai thì…'
     },
     {
       title: 'Một bài hát tháng Mười Hai',
-      text: 'Chúc bạn tình cờ nghe được một bài hát hay đến mức đi hết đường rồi vẫn muốn đi thêm một vòng. Nếu tìm được bài như thế, gửi mình nghe với. Mình cũng có một bài muốn gửi bạn. Đang phát đấy.'
+      text: 'Chúc em tình cờ nghe được một bài hát hay đến mức đi hết đường rồi vẫn muốn đi thêm một vòng. Nếu tìm được bài như thế, gửi anh nghe với. Anh cũng có một bài muốn gửi em. Đang phát đấy.'
+    },
+    {
+      title: 'Tấm ảnh ngoài dự tính',
+      text: 'Noel này, anh chúc em có một tấm ảnh thật ưng ý. Kiểu vừa quay sang cười vì ai đó kể chuyện hơi nhạt thì máy ảnh bấm đúng lúc. Nếu thiếu người kể chuyện nhạt, phần đó anh khá tự tin.'
+    },
+    {
+      title: 'Để dành một ngày đi lạc',
+      text: 'Mong năm tới em có dịp đến một nơi mà trước giờ chỉ thấy trên màn hình. Nhớ chừa trống một ngày trong lịch trình nhé. Biết đâu con đường em thích nhất lại là con đường em rẽ nhầm.'
+    },
+    {
+      title: 'Một lời khen đến đúng lúc',
+      text: 'Có những việc em làm rất tốt mà chắc em nghĩ là chuyện bình thường. Anh mong cuối năm nay sẽ có người nói cho em biết họ đã để ý và trân trọng những điều đó thế nào. Nghe xong thì cứ nhận lời khen nhé.'
+    },
+    {
+      title: 'Chiếc ghế ở bàn ăn',
+      text: 'Chúc em có một bữa tối thật đông vui bên những người thân quen. Món ngon vừa dọn ra đã hết, chuyện cũ kể lần thứ mười vẫn có người cười, còn lúc đứng dậy thì chẳng ai nhớ điện thoại mình để đâu.'
+    },
+    {
+      title: 'Một quyền đặc biệt',
+      text: 'Tặng em quyền gạch khỏi danh sách cuối năm một việc mà em thấy mình phải làm chỉ vì mọi người đều làm. Còn khoảng trống vừa có ấy, anh chúc em đủ thoải mái để viết vào đó điều em thật sự thích.'
+    },
+    {
+      title: 'Sau khi phố tắt đèn',
+      text: 'Đến tháng Một, khi người ta cất hết cây thông và dây đèn, anh mong em vẫn nhận được vài tin nhắn dễ thương vào những ngày chẳng có dịp gì cả. Chắc anh cũng nên tập nhắn mà không cần đợi đến Noel.'
     }
   ]
+}
+
+// Mỗi lượt dùng hết các thư trước khi bắt đầu lượt mới.
+export function createDraw(wishes) {
+  let pool = [], last
+  return () => {
+    if (!pool.length) pool = [...wishes]
+    const options = pool.length > 1 ? pool.filter(w => w !== last) : pool
+    last = options[Math.floor(Math.random() * options.length)]
+    pool.splice(pool.indexOf(last), 1)
+    return last
+  }
 }
