@@ -179,18 +179,27 @@ export function room(host,select){
  function bend(dt){
   const held=drag?.mode==='bend'
   if(still&&!held&&!vx&&!vz)return
-  const stiffness=held?175:52,damping=held?24:4.6
-  const targetX=held?drag.dx:0,targetZ=held?drag.dz:0
-  for(let k=0;k<4;k++){
-   const step=dt/4
-   vx+=((targetX-sway)*stiffness-damping*vx)*step
-   vz+=((targetZ-lean)*stiffness-damping*vz)*step
-   sway+=vx*step;lean+=vz*step
+  // Follow the pointer directly. Only the released tree uses a spring.
+  if(held){
+   sway=drag.dx;lean=drag.dz;vx=vz=0
+  }else{
+   for(let k=0;k<4;k++){
+    const step=dt/4
+    vx+=(-52*sway-4.6*vx)*step
+    vz+=(-52*lean-4.6*vz)*step
+    sway+=vx*step;lean+=vz*step
+   }
   }
   still=!held&&Math.abs(sway)+Math.abs(lean)+Math.abs(vx)+Math.abs(vz)<.003
   if(still)sway=lean=vx=vz=0
-  const x=Math.cos(angle)*sway-Math.sin(angle)*lean,z=Math.sin(angle)*sway+Math.cos(angle)*lean
-  const dip=(x*x+z*z)*.103
+  // +Z points toward the viewer. Compensate for perspective so the
+  // star tracks the finger even when dragging up or diagonally.
+  const distance=cam.position.z
+  const depth=.85*lean, ratio=1-depth/distance
+  const horizontal=sway*ratio
+  const dip=.68*lean*ratio-(cam.position.y-6.35)*depth/distance
+  const x=Math.cos(angle)*horizontal-Math.sin(angle)*depth
+  const z=Math.sin(angle)*horizontal+Math.cos(angle)*depth
   for(const {mesh,rest} of dynamic){
    const m=mesh.instanceMatrix.array
    for(let i=12;i<m.length;i+=16){
@@ -203,18 +212,19 @@ export function room(host,select){
    const t=(rest.y/6.35)**2
    obj.position.set(rest.x+x*t,rest.y-dip*t,rest.z+z*t)
   }
-  topper.position.set(sway,-dip,lean)
+  topper.position.set(horizontal,-dip,depth)
   topper.rotation.z=-sway*.12
   topper.position.x+=6.35*Math.sin(topper.rotation.z)
+  topper.position.y+=6.35*(1-Math.cos(topper.rotation.z))
  }
  function treeHit(e){
-  const top=new T.Vector3(sway,6.7,lean).project(cam)
+  const top=topper.localToWorld(new T.Vector3(0,6.7,0)).project(cam)
   const bottom=new T.Vector3(0,.56,0).project(cam)
   const h=(bottom.y-top.y)*innerHeight/2
   const f=(e.clientY-(1-top.y)*innerHeight/2)/h
   const center=innerWidth*(1+top.x*(1-f))/2
   if(f<-.05||f>1||Math.abs(e.clientX-center)>Math.max(26,h*(.09+.31*f)))return null
-  return {upper:f<.35,scale:6.35/h,side:e.clientX>=center?1:-1}
+  return {scale:6.35/h,side:e.clientX>=center?1:-1}
  }
 
  for(let [x,z,w,h,color] of [[-1.65,1.05,.87,.98,wine],[-.75,1.94,1,.59,pearl],[.38,2,1.02,.86,wine],[1.54,1.27,.92,.67,mat(0x185244)]]){
@@ -251,19 +261,20 @@ export function room(host,select){
   if(!e.isPrimary||e.button!==0||open){drag=null;cancelTap();return}
   host.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,time:e.timeStamp,moved:false,tree:treeHit(e),dx:0,dz:0}
-  if(drag.tree&&!reduce){vx=drag.tree.side*2.1;vz=1.1}
+  if(drag.tree){drag.dx=drag.baseX=sway;drag.dz=drag.baseZ=lean;drag.mode='bend';vx=vz=0}
  }
  host.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){drag.moved=true;cancelTap()}
   if(!drag.moved)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-  if(!drag.mode)drag.mode=drag.tree&&(drag.tree.upper||Math.abs(dy)>Math.abs(dx))?'bend':'spin'
+  if(!drag.mode)drag.mode='spin'
   if(drag.mode==='spin')angle=drag.start+dx*.011
   else{
    const limit=reduce?.52:1.92
-   drag.dx=limit*Math.tanh(dx*drag.tree.scale/limit)
-   drag.dz=limit*Math.tanh(dy*drag.tree.scale*1.9/limit)
+   drag.dx=T.MathUtils.clamp(drag.baseX+dx*drag.tree.scale,-limit,limit)
+   drag.dz=T.MathUtils.clamp(drag.baseZ+dy*drag.tree.scale/.68,-limit,limit)
+   sway=drag.dx;lean=drag.dz;still=false
   }
  }
  host.onpointercancel=()=>{drag=null;cancelTap()}
@@ -285,6 +296,7 @@ export function room(host,select){
    while(p.parent!==parcels)p=p.parent
    index=parcels.children.indexOf(p)
   }
+  if(index<0&&down.tree&&!reduce){vx=down.tree.side*2.1;vz=1.1}
   pending={x,y,time,timer:setTimeout(()=>{
    pending=null
    if(index>=0&&!open)select(index)
