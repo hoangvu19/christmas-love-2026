@@ -55,3 +55,15 @@ export function createDraw(wishes) {
     return last
   }
 }
+
+// x, z, width, height, paper, ribbon, yaw
+export const presents = [
+ [-1.65,1.05,.87,.98,'wine','gold',-.38],
+ [-.75,1.94,1,.59,'cream','gold',-.17],
+ [.38,2,1.02,.86,'wine','gold',.09],
+ [1.54,1.27,.92,.67,'pine','gold',.35],
+ [-2.12,3.68,.88,.81,'pine','cream',-.23],
+ [-1.15,4.78,1.02,.54,'wine','gold',.18],
+ [1.36,3.96,.89,.64,'cream','wine',-.24],
+ [2.4,3.25,.76,.91,'blue','gold',.17]
+]

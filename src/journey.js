@@ -1,3 +1,4 @@
+import {presents} from './content.js'
 import {candles,magic} from './magic.js'
 import {fire} from './hearth.js'
 import {lounge} from './lounge.js'
@@ -278,16 +279,18 @@ export function room(host,select){
   }
   return null
  }
- for(let [x,z,w,h,color] of [[-1.65,1.05,.87,.98,wine],[-.75,1.94,1,.59,pearl],[.38,2,1.02,.86,wine],[1.54,1.27,.92,.67,mat(0x185244)]]){
-  const p=new T.Group();parcels.add(p);p.position.set(x,.04,z);p.rotation.y=x*.23
+ const giftPalette={wine,gold,cream:pearl,pine:mat(0x185244),blue:mat(0x244167)}
+ for(const [x,z,w,h,paper,tie,yaw] of presents){
+  const color=giftPalette[paper],ribbon=giftPalette[tie]
+  const p=new T.Group();parcels.add(p);p.position.set(x,z>3?0:.04,z);p.rotation.y=yaw
   box(0,h/2,0,w,h,w,color,p);const lid=new T.Group()
   lid.position.y=h;lid.userData.base=h;p.userData.lid=lid;p.add(lid)
   box(0,0,0,w+.06,.145,w+.06,color,lid)
-  box(0,0,0,.135,.15,w+.07,gold,lid)
-  box(0,0,0,w+.07,.15,.135,gold,lid)
+  box(0,0,0,.135,.15,w+.07,ribbon,lid)
+  box(0,0,0,w+.07,.15,.135,ribbon,lid)
   box(0,h+.002,0,w*.86,.01,w*.86,lit(0xffdc83),p)
-  box(0,h/2,0,.13,h,w+.07,gold,p);box(0,h/2,0,w+.07,h,.13,gold,p)
-  for(let k of [-1,1]){let bow=put(lid,new T.TorusGeometry(.132,.031,8,24),gold,k*.14,.19,0);bow.scale.set(1.3,.65,1);bow.rotation.z=k*.5}
+  box(0,h/2,0,.13,h,w+.07,ribbon,p);box(0,h/2,0,w+.07,h,.13,ribbon,p)
+  for(let k of [-1,1]){let bow=put(lid,new T.TorusGeometry(.132,.031,8,24),ribbon,k*.14,.19,0);bow.scale.set(1.3,.65,1);bow.rotation.z=k*.5}
  }
  window.goal=78
  let wide,zoom=0,open=false,drag,angle=0,prev=0

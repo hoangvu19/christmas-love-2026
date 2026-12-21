@@ -1,10 +1,10 @@
 import './style.css'
-import {content,createDraw} from './content.js'
+import {content,createDraw,presents} from './content.js'
 const $=s=>document.querySelector(s)
 const audio=$('audio'),dialog=$('dialog'),view=$('#view')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const draw=createDraw(content.wishes)
-const boxCount=4
+const boxCount=presents.length
 let chosen,lift,opening=false,epoch=0,typing,loaded,paused=false
 audio.volume=.38
 // Avoid the TikTok outro even on Safari, where timeupdate can be infrequent.
