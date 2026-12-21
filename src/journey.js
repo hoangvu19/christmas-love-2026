@@ -1,3 +1,5 @@
+import {fire} from './hearth.js'
+import {lounge} from './lounge.js'
 import * as T from 'three'
 export function room(host,select){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(44,1,.1,60)
@@ -6,7 +8,7 @@ export function room(host,select){
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.15
  host.append(renderer.domElement)
- scene.background=new T.Color(0x092038)
+ scene.background=new T.Color(0x0c1918)
  const rnd=Math.random,pi=Math.PI,group=new T.Group(),parcels=new T.Group()
  scene.add(group,parcels)
  const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,22,16)
@@ -40,7 +42,7 @@ export function room(host,select){
  const warm=lamp(1,3,3,0xffbc69,19,9)
  lamp(-3,4,-2,0x9fcafe,16,8)
  // Walnut planks, raised wall mouldings and an inset winter window
- for(let i=-19;i<20;i++)box(i*.63,-.09,0,.623,.16,23,i%2?0x72452e:0x67412e)
+ for(let i=-19;i<20;i++)box(i*.63,-.09,6,.623,.16,36,i%2?0x72452e:0x67412e)
  box(0,5,-6,32,18,.2,0x17403b)
  for(let i=-10;i<=10;i++)box(i*1.35,5,-5.8,.055,16,.12,oak)
  for(let y of [.16,1.5,7.55])box(0,y,-5.7,30,.15,.24,oak)
@@ -73,12 +75,9 @@ export function room(host,select){
   const log=put(scene,new T.CylinderGeometry(.13,.16,1.95,12),mat(0x3d2017),4.46,.31+i*.09,-2.9+i*.065)
   log.rotation.set(0,i%2?.28:-.28,pi*.5+(i%2?.11:-.11))
  }
- const flames=[]
- for(let i=0;i<19;i++){
-  const x=3.38+i*.124,h=.53+rnd()*.89
-  const f=put(scene,ball,lit(i%3?0xff7716:0xffd345),x,.65,-2.91+rnd()*.19)
-  f.scale.set(.15,h/2,.12);flames.push({f,h});glow(scene,x,.8,-2.58,1.18)
- }
+ const burn=fire(scene,hearth)
+ burn(0)
+ glow(scene,4.5,.69,-2.48,2.34)
  for(let x=3.4;x<5.72;x+=.27)box(x,.48,-2.32,.038,.81,.04,0x201617)
  box(4.5,.77,-2.31,2.53,.052,.05,0x201617)
  for(let x of [2.8,3.15,5.7,6.05]){
@@ -105,6 +104,7 @@ export function room(host,select){
   const rug=put(scene,new T.CircleGeometry(3.4-i*.09,96),i===1?gold:wine,0,.012+i*.006,0)
   rug.rotation.x=-pi/2
  }
+ lounge(scene,lamp,glow)
  window.goal=48
  // Dense evergreen branches batched into one draw call
  const needles=new T.InstancedMesh(new T.ConeGeometry(1,1,6),mat(0xffffff),3100)
@@ -153,9 +153,16 @@ export function room(host,select){
  window.goal=78
  let wide,zoom=0,open=false,drag,angle=0,prev=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let far=false,spread=0
+ const toggle=document.querySelector('#space')
+ toggle.onclick=()=>{
+  far=!far
+  toggle.textContent=far?'Gần cây thông':'Toàn cảnh'
+  toggle.setAttribute('aria-pressed',String(far))
+ }
  function resize(){
   cam.aspect=innerWidth/innerHeight;wide=cam.aspect>=1.2
-  cam.fov=Math.max(39,2*Math.atan(.26/cam.aspect)*180/pi)
+  cam.fov=Math.max(40,2*Math.atan(.287/cam.aspect)*180/pi)
   cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(wide?.042:.112),innerWidth,innerHeight)
   cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)
  }
@@ -186,8 +193,9 @@ export function room(host,select){
   if(document.hidden||document.querySelector('dialog[open]'))return
   const dt=Math.min(.05,(t-prev)/1000);prev=t
   zoom+=((open?1:0)-zoom)*(reduce?1:dt*3)
-  cam.position.set(0,7.7+zoom,14.6-zoom*1.25)
-  cam.lookAt(0,3.22-zoom*.72,0)
+  spread+=((far&&!open?1:0)-spread)*(reduce?1:dt*3)
+  cam.position.set(0,7.55+spread*.56+zoom*.42,16.25+spread*(wide?4:9)-zoom*2.95)
+  cam.lookAt(0,3.32-zoom*.72,0)
   if(chosen){
    elapsed+=dt
    const u=reduce?1:Math.min(1,elapsed/1.05),k=1-(1-u)**3
@@ -198,12 +206,7 @@ export function room(host,select){
   }else burst.material.opacity=0
   if(!reduce){
    if(!drag)angle+=dt*.075
-   for(const {f,h} of flames){
-    const phase=t*.006+f.position.x*8
-    f.scale.y=h*(.42+.12*Math.sin(phase)+.05*Math.cos(phase*2.2))
-    f.position.y=.46+f.scale.y;f.rotation.z=.22*Math.cos(phase)
-   }
-   hearth.intensity=33+Math.sin(t*.008)*4
+   burn(t)
    halo.opacity=.84+.14*Math.sin(t*.003)
    for(let i=1;i<900;i+=3){flakes[i]-=dt*(.35+i%5*.12);if(flakes[i]<1.3)flakes[i]=6.78}
    snow.attributes.position.needsUpdate=true

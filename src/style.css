@@ -49,3 +49,8 @@ address{text-align:right;margin-top:12px}
 @media(max-height:690px){h1{font-size:34px}main p{font-size:14px;margin:4px auto 8px}main{padding-bottom:12px}article p{min-height:0}}
 @media(min-aspect-ratio:6/5){#hello{display:flex;align-items:center;justify-content:center;gap:28px}#hello h1{font-size:36px}#hello small{display:none}#hello p{margin:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.still .print{transform:translateX(-50%) rotate(var(--tilt))}.still .print:nth-child(n+3){top:auto;bottom:0}}
+
+#space{margin-left:auto;margin-right:8px;font-size:14px;padding-inline:14px}
+#space[aria-pressed=true]{background:#f2d29f;color:#44250f}
+@media(max-width:420px){header{padding-inline:10px}#space,#music{font-size:13px;padding-inline:10px}header span{letter-spacing:.08em}}
+@media(max-width:355px){header span{display:none}}
