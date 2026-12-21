@@ -154,11 +154,11 @@ export function room(host,select){
  let wide,zoom=0,open=false,drag,angle=0,prev=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
  let far=false,spread=0
- const toggle=document.querySelector('#space')
- toggle.onclick=()=>{
+ const hint=document.querySelector('#hint')
+ function switchView(){
+  if(open||document.querySelector('dialog[open]'))return
   far=!far
-  toggle.textContent=far?'Gần cây thông':'Toàn cảnh'
-  toggle.setAttribute('aria-pressed',String(far))
+  hint.textContent=far?'Chạm đúp để về gần cây':'Chạm đúp để xem toàn cảnh'
  }
  function resize(){
   cam.aspect=innerWidth/innerHeight;wide=cam.aspect>=1.2
@@ -167,24 +167,45 @@ export function room(host,select){
   cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)
  }
  resize();addEventListener('resize',resize)
- host.onpointerdown=e=>{host.setPointerCapture(e.pointerId);drag={x:e.clientX,start:angle}}
- host.onpointermove=e=>{if(drag)angle=drag.start+(e.clientX-drag.x)*.011}
- host.onpointercancel=()=>drag=null
+ let pending=null
+ const cancelTap=()=>{if(pending)clearTimeout(pending.timer);pending=null}
+ host.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||open){drag=null;cancelTap();return}
+  host.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,time:e.timeStamp,moved:false}
+ }
+ host.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){drag.moved=true;cancelTap()}
+  if(drag.moved)angle=drag.start+(e.clientX-drag.x)*.011
+ }
+ host.onpointercancel=()=>{drag=null;cancelTap()}
  host.onpointerup=e=>{
-  if(!drag)return
-  const tap=Math.abs(e.clientX-drag.x)<9;drag=null
-  if(!tap)return
+  if(!drag||drag.id!==e.pointerId)return
+  const down=drag;drag=null
+  const {clientX:x,clientY:y,timeStamp:time}=e
+  if(down.moved||Math.hypot(x-down.x,y-down.y)>10||time-down.time>450){cancelTap();return}
+  if(pending&&time-pending.time<=330&&Math.hypot(x-pending.x,y-pending.y)<42){
+   cancelTap();switchView();return
+  }
+  cancelTap()
   const ray=new T.Raycaster()
-  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
   const hit=ray.intersectObject(parcels,true)[0]
+  let index=-1
   if(hit){
    let p=hit.object
    while(p.parent!==parcels)p=p.parent
-   select(parcels.children.indexOf(p))
+   index=parcels.children.indexOf(p)
   }
+  pending={x,y,time,timer:setTimeout(()=>{
+   pending=null
+   if(index>=0&&!open)select(index)
+  },340)}
  }
  let chosen=null,elapsed=0
  function lift(index){
+  cancelTap()
   if(chosen){chosen.rotation.set(0,0,0);chosen.position.y=chosen.userData.base}
   chosen=parcels.children[index]?.userData.lid||null
   elapsed=0;open=!!chosen

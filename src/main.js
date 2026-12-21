@@ -1,18 +1,19 @@
 import './style.css'
 import {content} from './content.js'
 const $=s=>document.querySelector(s)
-const audio=$('audio'),music=$('#music'),dialog=$('dialog'),view=$('#view')
+const audio=$('audio'),dialog=$('dialog'),view=$('#view')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let lift,opening=false,epoch=0,typing,loaded,muted=false,paused=false
+let lift,opening=false,epoch=0,typing,loaded,paused=false
 audio.volume=.38
-function sound(on){
- muted=!on
- if(!on){audio.pause();music.textContent='♫　Bật nhạc';return}
- music.textContent='♫　Đang tải…'
- audio.play().then(()=>music.textContent='♫　Tắt nhạc').catch(()=>music.textContent='♫　Thử lại')
+function ensureMusic(){
+ if(document.hidden||!audio.paused)return
+ if(audio.error)audio.load()
+ audio.play().catch(()=>{})
 }
-music.removeAttribute('aria-label')
-music.onclick=()=>sound(audio.paused)
+for(const event of ['pointerup','touchend','click','keydown','pageshow'])
+ window.addEventListener(event,ensureMusic,{capture:true,passive:true})
+document.addEventListener('visibilitychange',ensureMusic)
+ensureMusic()
 function gallery(){
  return fetch('/api/gallery',{cache:'no-store'}).then(r=>{
   if(!r.ok)throw Error()
@@ -26,7 +27,7 @@ function gallery(){
 function start(index=2){
  if(opening||dialog.open)return
  opening=true
- if(audio.paused&&!muted)sound(true)
+ ensureMusic()
  $('#hello').hidden=$('#actions').hidden=true
  lift?.(index)
  loaded=gallery()
@@ -123,5 +124,6 @@ async function read(){
 }
 window.goal=34
 import('./journey.js').then(mod=>{lift=mod.room($('#room'),start)}).catch(()=>{
+ $('#hint').hidden=true
  $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div>'
 }).finally(()=>requestAnimationFrame(()=>window.goal=100))
