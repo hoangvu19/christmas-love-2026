@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 export function lounge(scene,lamp,glow){
  const wood=0x643722,cream=0xe6c392,moss=0x2c5a4c,brass=0xc18d45,red=0x882634
- const batches=new Map()
+ let batches=new Map()
  function add(geo,color,x,y,z,ry=0,rx=0,rz=0){
   geo.rotateZ(rz);geo.rotateX(rx);geo.rotateY(ry);geo.translate(x,y,z)
   if(!batches.has(color))batches.set(color,[])
@@ -88,6 +88,8 @@ export function lounge(scene,lamp,glow){
   add(new T.TorusGeometry(.22,.055,8,18,Math.PI),brass,-3.54+d*.57,.34,5.13,Math.PI/2,0,Math.PI/2)
  }
  for(let i=-2;i<=2;i++)add(block(.251,.11,1.9,.035),wood,-3.54+i*.27,.45,4.12)
+ const roomParts=batches
+ batches=new Map()
  add(oval(.49,.58,.37),fur,-3.54,1,4.06)
  add(oval(.31,.39,.18),cream,-3.54,.97,4.29)
  add(oval(.52,.46,.45),fur,-3.54,1.78,4.08)
@@ -95,7 +97,7 @@ export function lounge(scene,lamp,glow){
   add(oval(.17,.18,.12),fur,-3.54+d*.38,2.12,4.08)
   add(oval(.11,.11,.06),cream,-3.54+d*.38,2.12,4.16)
   add(oval(.052,.056,.05),black,-3.54+d*.2,1.86,4.495)
-  add(oval(.19,.37,.2),fur,-3.54+d*.47,1.09,4.15,0,-.36,d*.32)
+  if(d<0)add(oval(.19,.37,.2),fur,-3.54+d*.47,1.09,4.15,0,-.36,d*.32)
   add(oval(.21,.23,.32),fur,-3.54+d*.29,.73,4.46)
   add(oval(.14,.14,.045),cream,-3.54+d*.29,.74,4.75)
  }
@@ -103,6 +105,17 @@ export function lounge(scene,lamp,glow){
  add(oval(.087,.06,.045),black,-3.54,1.73,4.61)
  add(new T.TorusGeometry(.367,.105,10,32),red,-3.54,1.395,4.07,0,Math.PI/2)
  add(block(.19,.56,.075,.035),red,-3.3,1.17,4.48,0,-.14,.15)
+ const bear=new T.Group(),paw=new T.Group()
+ bear.position.set(-3.54,.52,4.06)
+ scene.add(bear);bear.add(paw);paw.position.set(.38,.85,.13)
+ const arm=new T.Mesh(oval(.19,.37,.2),new T.MeshStandardMaterial({color:fur}))
+ arm.position.y=-.28;paw.add(arm);paw.rotation.z=.33
+ for(const [color,shapes] of batches){
+  const geo=mergeGeometries(shapes).translate(3.54,-.52,-4.06)
+  bear.add(new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.94})))
+  shapes.forEach(s=>s.dispose())
+ }
+ batches=roomParts
  // Brass lanterns, cushions and a checkered throw in the foreground.
  for(const [x,z,h] of [[3.27,4.36,1.27],[4.18,4.61,.87],[-4.69,3.28,1.45]]){
   ground(x,z,1.3,1.1)
@@ -111,7 +124,7 @@ export function lounge(scene,lamp,glow){
   add(new T.ConeGeometry(.49,.34,4),wood,x,h+.215,z,Math.PI/4)
   add(new T.TorusGeometry(.113,.024,8,20),brass,x,h+.45,z)
   add(cylinder(.164,h*.44),cream,x,.17+h*.22,z)
-  add(oval(.064,.143,.064),0xffcc80,x,.29+h*.44,z)
+
   glow(scene,x,.3+h*.44,z+.1,1.5)
  }
  lamp(3.67,1.06,4.41,0xff9c42,5,4)
@@ -159,5 +172,5 @@ export function lounge(scene,lamp,glow){
   scene.add(new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.74,emissive:color===0xffcc80?0xd68739:0})))
   shapes.forEach(s=>s.dispose())
  }
- return train
+ return {train,bear,paw}
 }

@@ -1,3 +1,4 @@
+import {candles,magic} from './magic.js'
 import {fire} from './hearth.js'
 import {lounge} from './lounge.js'
 import * as T from 'three'
@@ -80,13 +81,41 @@ export function room(host,select){
  glow(scene,4.5,.69,-2.48,2.34)
  for(let x=3.4;x<5.72;x+=.27)box(x,.48,-2.32,.038,.81,.04,0x201617)
  box(4.5,.77,-2.31,2.53,.052,.05,0x201617)
+ const spots=[]
  for(let x of [2.8,3.15,5.7,6.05]){
   const h=.35+rnd()*.52
-  box(x,3.1+h/2,-3.6,.18,h,.18,0xffe1ab)
+  put(scene,new T.CylinderGeometry(.108,.114,h,18),mat(0xffe1ab),x,3.1+h/2,-3.6)
+  spots.push([x-.87,3.1+h,-3.6])
   glow(scene,x,3.19+h,-3.6,.84)
  }
- put(scene,new T.TorusGeometry(1.14,.25,12,60),mat(0x125436),4.5,5.32,-5)
- for(let i=0;i<24;i++)put(scene,ball,i%3?gold:wine,4.5+1.14*Math.cos(i*pi/12),5.32+1.14*Math.sin(i*pi/12),-4.74).scale.setScalar(.1)
+ const wreath=new T.Group()
+ wreath.position.set(4.5,5.32,-5);scene.add(wreath)
+ put(wreath,new T.TorusGeometry(1.14,.21,12,60),mat(0x125436),0,0,0)
+ const leaves=new T.InstancedMesh(new T.ConeGeometry(.098,.56,6),mat(0xffffff),480)
+ const leaf=new T.Object3D()
+ for(let i=0;i<leaves.count;i++){
+  const a=i*2.4,r=.97+rnd()*.35
+  leaf.position.set(r*Math.cos(a),r*Math.sin(a),.14+rnd()*.14)
+  leaf.rotation.set(.34*rnd(),0,a+.92*(rnd()-.5))
+  leaf.updateMatrix();leaves.setMatrixAt(i,leaf.matrix)
+  leaves.setColorAt(i,new T.Color().setHSL(.39,.62,.1+.14*rnd()))
+ }
+ wreath.add(leaves)
+ for(let i=0;i<36;i++){
+  const a=i*pi/18,x=1.14*Math.cos(a),y=1.14*Math.sin(a)
+  if(i%2){put(wreath,ball,lit(0xffe399),x,y,.39).scale.setScalar(.039);glow(wreath,x,y,.4,.55)}
+  else if(i%4===0)put(wreath,ball,gold,x,y,.37).scale.setScalar(.114)
+  else for(let j=0;j<3;j++)put(wreath,ball,wine,x+.083*Math.cos(j*2.1),y+.083*Math.sin(j*2.1),.39).scale.setScalar(.09)
+ }
+ for(const d of [-1,1]){
+  const loop=put(wreath,new T.TorusGeometry(.205,.082,10,26),wine,d*.285,1.21,.48)
+  loop.scale.set(1.52,.88,1);loop.rotation.z=d*.35
+  box(d*.16,.87,.46,.17,.68,.06,wine,wreath).rotation.z=d*.44
+  box(d*.43,-1.43,.35,.02,.48,.02,gold,wreath)
+  put(wreath,new T.CylinderGeometry(.07,.19,.26,20),gold,d*.43,-1.7,.35)
+  put(wreath,ball,gold,d*.43,-1.85,.35).scale.setScalar(.052)
+ }
+ put(wreath,ball,gold,0,1.16,.55).scale.setScalar(.155)
  const mantel=scene.children.slice(first)
  for(const obj of mantel)obj.position.x-=.87
  // Pine garland and brass light strings
@@ -104,7 +133,9 @@ export function room(host,select){
   const rug=put(scene,new T.CircleGeometry(3.4-i*.09,96),i===1?gold:wine,0,.012+i*.006,0)
   rug.rotation.x=-pi/2
  }
- const train=lounge(scene,lamp,glow)
+ const {train,bear,paw}=lounge(scene,lamp,glow)
+ const flicker=candles(scene,[...spots,[3.27,.17+1.27*.44,4.36],[4.18,.17+.87*.44,4.61],[-4.69,.17+1.45*.44,3.28]])
+ flicker(0)
  window.goal=48
  // Dense evergreen branches batched into one draw call
  const needles=new T.InstancedMesh(new T.ConeGeometry(1,1,6),mat(0xffffff),3100)
@@ -261,6 +292,7 @@ export function room(host,select){
  window.goal=78
  let wide,zoom=0,open=false,drag,angle=0,prev=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const effects=magic({scene,cam,bear,paw,train,wreath,reduce})
  let far=false,spread=0
  const hint=document.querySelector('#hint')
  function switchView(){
@@ -321,6 +353,7 @@ export function room(host,select){
   pending={x,y,time,timer:setTimeout(()=>{
    pending=null
    if(index>=0&&!open)select(index)
+   else if(!open)effects.tap(x,y,down.tree)
   },340)}
  }
  let chosen=null,elapsed=0
@@ -352,7 +385,8 @@ export function room(host,select){
    for(let i=1;i<900;i+=3){flakes[i]-=dt*(.35+i%5*.12);if(flakes[i]<1.3)flakes[i]=6.78}
    snow.attributes.position.needsUpdate=true
   }
-  if(!reduce)train.rotation.y+=dt*.24
+  effects.update(t,dt)
+  if(!reduce)flicker(t)
   angle=reduce?turning:angle+(turning-angle)*(1-Math.pow(.88,dt*60))
   bend(dt)
   group.rotation.y=angle;warm.intensity=19+zoom*12;renderer.render(scene,cam)

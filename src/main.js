@@ -7,6 +7,22 @@ const draw=createDraw(content.wishes)
 const boxCount=4
 let chosen,lift,opening=false,epoch=0,typing,loaded,paused=false
 audio.volume=.38
+// Avoid the TikTok outro even on Safari, where timeupdate can be infrequent.
+let loopTimer
+function checkOutro(){
+ clearTimeout(loopTimer)
+ if(audio.paused||!Number.isFinite(audio.duration)||audio.duration<=5)return
+ const remaining=audio.duration-5-audio.currentTime
+ if(remaining<=.04){
+  audio.currentTime=0
+  loopTimer=setTimeout(checkOutro,500)
+ }else{
+  loopTimer=setTimeout(checkOutro,Math.max(20,remaining*1000/audio.playbackRate-20))
+ }
+}
+for(const event of ['playing','durationchange','timeupdate','seeked','ratechange'])
+ audio.addEventListener(event,checkOutro)
+audio.addEventListener('pause',()=>clearTimeout(loopTimer))
 function ensureMusic(){
  if(document.hidden||!audio.paused)return
  if(audio.error)audio.load()
