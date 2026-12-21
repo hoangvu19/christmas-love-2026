@@ -1,11 +1,13 @@
 import {content} from './content.js'
 import {createJourney} from './journey.js'
 import './style.css'
+window.loadedStep(70)
 const sources = []
 const $ = selector => document.querySelector(selector)
 const page = $('#page'), bar = $('footer'), scene = $('#journey-scene')
 let journey, index=0, items=content.media.map(m=>({...m,src:sources[m.id]}))
 try { journey=createJourney(scene) } catch { scene.replaceChildren() }
+window.loadedStep(82)
 for(let n=0;n<62;n++){
   const dot=document.createElement('i'), r=Math.random()*3+1
   dot.style.cssText='left:'+Math.random()*100+'%;width:'+r+'px;height:'+r+'px;animation-duration:'+(18/r+3)+'s;animation-delay:-'+Math.random()*22+'s'
@@ -116,36 +118,62 @@ stage(0)
 
 function lightTree(){
   const canvas=document.createElement('canvas')
-  canvas.width=640
-  canvas.height=800
+  canvas.width=1280
+  canvas.height=1600
   canvas.style.cssText='width:min(94vw,60vh);position:absolute;top:45%;left:50%;transform:translate(-50%,-50%)'
   scene.append(canvas)
   const ctx=canvas.getContext('2d')
+  ctx.scale(2,2)
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
-  const dots=Array.from({length:1700},(_,i)=>{
+  const dots=Array.from({length:4200},(_,i)=>{
     const h=Math.random(),r=(.65+.35*Math.random())*h*264
-    return {h,r,a:i%5?Math.random()*6.28:h*42,lamp:i%5===0}
+    return {h,r,a:i%11?Math.random()*6.28:h*40,lamp:i%11===0,red:i%47===0}
   })
   let spin=0,last=0
   $('main').addEventListener('pointermove',e=>{if(e.buttons)spin+=e.movementX*.012})
+  function sprite(colors){
+    const c=document.createElement('canvas')
+    c.width=c.height=64
+    const g=c.getContext('2d'), grad=g.createRadialGradient(25,21,0,32,32,32)
+    colors.forEach((color,i)=>grad.addColorStop(i/(colors.length-1),color))
+    g.fillStyle=grad
+    g.beginPath();g.arc(32,32,32,0,7);g.fill()
+    return c
+  }
+  const glow=sprite(['#fff9df','#ffbf5255','#ffae2e18','#ffc45b00'])
+  const ornament=sprite(['#fff7d6','#ed4453','#962337','#440c21'])
   function paint(t){
     requestAnimationFrame(paint)
-    if(scene.hidden||page.querySelector('article,#seal')||t-last<45)return
+    if(scene.hidden||page.querySelector('article,#seal')||t-last<32)return
     last=t
     ctx.clearRect(0,0,640,800)
     for(const d of dots){
       const a=d.a+spin+(reduce?0:t*.00022)
-      const x=320+Math.cos(a)*d.r,y=94+d.h*582+Math.sin(a)*d.r*.21
+      const depth=Math.sin(a)*d.r, scale=1100/(1100-depth)
+      const x=320+Math.cos(a)*d.r*scale,y=385+(d.h*540-275)*scale+depth*.12
       ctx.globalAlpha=.6+.38*Math.sin(a)
-      ctx.fillStyle=d.lamp?'#ffda88':'#49a286'
-      if(d.lamp){ctx.globalAlpha*=.18;ctx.beginPath();ctx.arc(x,y,12,0,7);ctx.fill();ctx.globalAlpha*=5}
+      ctx.fillStyle=d.lamp?'#ffda88':d.red?'#de3349':'#49a286'
+      if(d.red&&depth>0){ctx.drawImage(ornament,x-10,y-10,20,20);continue}
+      if(d.lamp){ctx.globalAlpha*=reduce?1:.76+.24*Math.sin(t*.003+d.h*36);ctx.drawImage(glow,x-25,y-25,50,50)}
       ctx.beginPath();ctx.arc(x,y,d.lamp?3.6:2,0,7);ctx.fill()
     }
     ctx.globalAlpha=1
     ctx.fillStyle='#ffdc89'
     ctx.font='65px Georgia'
-    ctx.fillText('★',290,98)
+    ctx.drawImage(glow,230,-20,180,180);ctx.fillText('★',290,98)
   }
   requestAnimationFrame(paint)
 }
 if(!journey)lightTree()
+
+async function ready(){
+  const cover=items.find(m=>m.type==='image'&&m.src)
+  if(cover){
+    const img=new Image()
+    img.src=cover.src
+    await img.decode().catch(()=>{})
+  }
+  window.loadedStep(94)
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.loadedStep(100)))
+}
+ready()
