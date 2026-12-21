@@ -51,3 +51,10 @@ address{text-align:right;margin-top:12px}
 @media(min-aspect-ratio:6/5){#hello{display:flex;align-items:center;justify-content:center;gap:28px}#hello h1{font-size:36px}#hello small{display:none}#hello p{margin:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.still .print{transform:translateX(-50%) rotate(var(--tilt))}.still .print:nth-child(n+3){top:auto;bottom:0}}
 
+
+.boxes{display:flex;gap:12px;justify-content:center;margin-top:12px}
+.boxes button{width:58px;height:52px;border-radius:3px;background:linear-gradient(90deg,transparent 42%,#e9bf71 42% 58%,transparent 58%),linear-gradient(#ffffff22 20%,#0003 20% 24%,transparent 24%),#97293b}
+.boxes button:nth-child(2){background-color:#fff0d5}
+.boxes button:last-child{background-color:#13604c}
+.boxes button:before{content:'⋈';color:#ffd889;font-size:35px;display:block;transform:translateY(-39px)}
+#hello h1{font-size:clamp(30px,5.2vh,56px)}

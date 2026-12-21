@@ -3,7 +3,7 @@ import {content} from './content.js'
 const $=s=>document.querySelector(s)
 const audio=$('audio'),dialog=$('dialog'),view=$('#view')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let lift,opening=false,epoch=0,typing,loaded,paused=false
+let chosen=0,lift,opening=false,epoch=0,typing,loaded,paused=false
 audio.volume=.38
 function ensureMusic(){
  if(document.hidden||!audio.paused)return
@@ -24,28 +24,29 @@ function gallery(){
   return list
  }).catch(()=>[])
 }
-function start(index=2){
+function start(index){
+ if(!content.wishes[index])return
  if(opening||dialog.open)return
+ chosen=index
  opening=true
  ensureMusic()
- $('#hello').hidden=$('#actions').hidden=true
+ $('#hello').hidden=true
  lift?.(index)
  loaded=gallery()
  setTimeout(()=>{
-  view.innerHTML='<div id="envelope"><button id="seal" aria-label="Mở thư"><b>♥</b></button><p>Chạm dấu sáp để mở thư</p></div>'
+  view.innerHTML='<div id="envelope"><button id="seal" aria-label="Mở thư"><b>✦</b></button><p>Chạm dấu sáp để mở thư</p></div>'
   dialog.showModal()
   $('#seal').onclick=read
   opening=false
  },reduced?0:1150)
 }
-$('#start').onclick=$('#again').onclick=()=>start()
 function cleanup(){
  epoch++;clearInterval(typing)
  view.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()})
  view.replaceChildren()
  dialog.className=''
  lift?.(-1)
- $('#actions').hidden=false
+ $('#hello').hidden=false
 }
 $('#close').onclick=()=>dialog.close()
 dialog.onclose=cleanup
@@ -111,8 +112,10 @@ async function read(){
  const run=++epoch
  clearInterval(typing);paused=false
  dialog.className='reading'
- view.innerHTML='<div id="rain" aria-hidden="true"></div><article><small>✦　 MERRY CHRISTMAS　 ✦</small><h2>Gửi em,</h2><p></p><address></address><div class="heart">♥</div></article><button id="stop">Dừng ảnh rơi</button>'
- const body=$('article p'),words=content.letter.replace('[biệt danh]',content.nickname).split(' ')
+ view.innerHTML='<div id="rain" aria-hidden="true"></div><article><small>✦　 MERRY CHRISTMAS　 ✦</small><h2></h2><p></p><address></address><div class="heart">✦</div></article><button id="stop">Dừng ảnh rơi</button>'
+ const wish=content.wishes[chosen]
+ $('article h2').textContent=wish.title
+ const body=$('article p'),words=wish.text.split(' ')
  const finish=()=>{clearInterval(typing);body.textContent=words.join(' ');$('address').textContent=content.sender}
  let count=0
  $('article').onclick=finish
@@ -125,5 +128,11 @@ async function read(){
 window.goal=34
 import('./journey.js').then(mod=>{lift=mod.room($('#room'),start)}).catch(()=>{
  $('#hint').hidden=true
- $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div>'
+ $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div><div class="boxes"></div>'
+ content.wishes.forEach((_,i)=>{
+  const box=document.createElement('button')
+  box.setAttribute('aria-label','Hộp quà '+(i+1))
+  box.onclick=()=>start(i)
+  $('.boxes').append(box)
+ })
 }).finally(()=>requestAnimationFrame(()=>window.goal=100))
