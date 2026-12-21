@@ -104,7 +104,7 @@ export function room(host,select){
   const rug=put(scene,new T.CircleGeometry(3.4-i*.09,96),i===1?gold:wine,0,.012+i*.006,0)
   rug.rotation.x=-pi/2
  }
- lounge(scene,lamp,glow)
+ const train=lounge(scene,lamp,glow)
  window.goal=48
  // Dense evergreen branches batched into one draw call
  const needles=new T.InstancedMesh(new T.ConeGeometry(1,1,6),mat(0xffffff),3100)
@@ -137,8 +137,86 @@ export function room(host,select){
  const star=new T.Shape()
  for(let i=0;i<10;i++){let a=i*pi/5+pi/2,r=i%2?.18:.44;star[i?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a))}
  star.closePath()
- put(scene,new T.ExtrudeGeometry(star,{depth:.08,bevelThickness:.045,bevelSize:.027}),lit(0xffdf80),0,6.35,0)
- glow(scene,0,6.36,.19,2.3)
+ const topper=new T.Group();scene.add(topper)
+ put(topper,new T.ExtrudeGeometry(star,{depth:.08,bevelThickness:.045,bevelSize:.027}),lit(0xffdf80),0,6.35,0)
+ glow(topper,0,6.36,.19,2.3)
+ // Pearl swags, velvet bows and small hanging gold stars.
+ const beads=new T.InstancedMesh(new T.SphereGeometry(.038,8,6),pearl,450)
+ for(let j=0;j<450;j++){
+  const row=Math.floor(j/150),a=j%150*pi/75
+  const y=1.62+row*1.31+.22*Math.cos(6*a+row),r=2.48-.35*y
+  dummy.position.set(r*Math.sin(a),y,r*Math.cos(a))
+  dummy.scale.setScalar(j%5===0?1.38:1);dummy.updateMatrix();beads.setMatrixAt(j,dummy.matrix)
+ }
+ group.add(beads)
+ const bowLoop=new T.TorusGeometry(.135,.043,7,18)
+ const littleStar=new T.ExtrudeGeometry(star,{depth:.07,bevelEnabled:false})
+ for(let j=0;j<18;j++){
+  const row=Math.floor(j/6),a=j*pi/3+row*.49
+  const y=1.95+row*1.35+.19*Math.cos(3*a),r=2.51-.353*y
+  const charm=new T.Group();group.add(charm)
+  charm.position.set(Math.sin(a)*r,y,Math.cos(a)*r)
+  charm.rotation.y=a
+  if(j%2){
+   put(charm,littleStar,gold,0,0,0).scale.setScalar(.47)
+   box(0,.24,0,.012,.21,.012,gold,charm)
+  }else{
+   for(const d of [-1,1]){
+    const loop=put(charm,bowLoop,cherry,.14*d,.045,0)
+    loop.scale.set(1.18,.68,1);loop.rotation.z=d*.33
+    box(.08*d,-.119,0,.092,.27,.025,wine,charm).rotation.z=d*.41
+   }
+   put(charm,ball,gold,0,0,.05).scale.setScalar(.072)
+  }
+ }
+ // Apply a quadratic deflection to each branch and decoration in tree-local space.
+ const dynamic=[needles,lights,beads].map(mesh=>{
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  return {mesh,rest:mesh.instanceMatrix.array.slice()}
+ })
+ const ornaments=group.children.filter(obj=>!obj.isInstancedMesh).map(obj=>({obj,rest:obj.position.clone()}))
+ let sway=0,lean=0,vx=0,vz=0,still=true
+ function bend(dt){
+  const held=drag?.mode==='bend'
+  if(still&&!held&&!vx&&!vz)return
+  const stiffness=held?175:52,damping=held?24:4.6
+  const targetX=held?drag.dx:0,targetZ=held?drag.dz:0
+  for(let k=0;k<4;k++){
+   const step=dt/4
+   vx+=((targetX-sway)*stiffness-damping*vx)*step
+   vz+=((targetZ-lean)*stiffness-damping*vz)*step
+   sway+=vx*step;lean+=vz*step
+  }
+  still=!held&&Math.abs(sway)+Math.abs(lean)+Math.abs(vx)+Math.abs(vz)<.003
+  if(still)sway=lean=vx=vz=0
+  const x=Math.cos(angle)*sway-Math.sin(angle)*lean,z=Math.sin(angle)*sway+Math.cos(angle)*lean
+  const dip=(x*x+z*z)*.103
+  for(const {mesh,rest} of dynamic){
+   const m=mesh.instanceMatrix.array
+   for(let i=12;i<m.length;i+=16){
+    const t=(rest[i+1]/6.35)**2
+    m[i]=rest[i]+x*t;m[i+1]=rest[i+1]-dip*t;m[i+2]=rest[i+2]+z*t
+   }
+   mesh.instanceMatrix.needsUpdate=true
+  }
+  for(const {obj,rest} of ornaments){
+   const t=(rest.y/6.35)**2
+   obj.position.set(rest.x+x*t,rest.y-dip*t,rest.z+z*t)
+  }
+  topper.position.set(sway,-dip,lean)
+  topper.rotation.z=-sway*.12
+  topper.position.x+=6.35*Math.sin(topper.rotation.z)
+ }
+ function treeHit(e){
+  const top=new T.Vector3(sway,6.7,lean).project(cam)
+  const bottom=new T.Vector3(0,.56,0).project(cam)
+  const h=(bottom.y-top.y)*innerHeight/2
+  const f=(e.clientY-(1-top.y)*innerHeight/2)/h
+  const center=innerWidth*(1+top.x*(1-f))/2
+  if(f<-.05||f>1||Math.abs(e.clientX-center)>Math.max(26,h*(.09+.31*f)))return null
+  return {upper:f<.35,scale:6.35/h,side:e.clientX>=center?1:-1}
+ }
+
  for(let [x,z,w,h,color] of [[-1.65,1.05,.87,.98,wine],[-.75,1.94,1,.59,pearl],[.38,2,1.02,.86,wine],[1.54,1.27,.92,.67,mat(0x185244)]]){
   const p=new T.Group();parcels.add(p);p.position.set(x,.04,z);p.rotation.y=x*.23
   box(0,h/2,0,w,h,w,color,p);const lid=new T.Group()
@@ -172,12 +250,21 @@ export function room(host,select){
  host.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||open){drag=null;cancelTap();return}
   host.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,time:e.timeStamp,moved:false}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,time:e.timeStamp,moved:false,tree:treeHit(e),dx:0,dz:0}
+  if(drag.tree&&!reduce){vx=drag.tree.side*2.1;vz=1.1}
  }
  host.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){drag.moved=true;cancelTap()}
-  if(drag.moved)angle=drag.start+(e.clientX-drag.x)*.011
+  if(!drag.moved)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!drag.mode)drag.mode=drag.tree&&(drag.tree.upper||Math.abs(dy)>Math.abs(dx))?'bend':'spin'
+  if(drag.mode==='spin')angle=drag.start+dx*.011
+  else{
+   const limit=reduce?.52:1.92
+   drag.dx=limit*Math.tanh(dx*drag.tree.scale/limit)
+   drag.dz=limit*Math.tanh(dy*drag.tree.scale*1.9/limit)
+  }
  }
  host.onpointercancel=()=>{drag=null;cancelTap()}
  host.onpointerup=e=>{
@@ -232,6 +319,8 @@ export function room(host,select){
    for(let i=1;i<900;i+=3){flakes[i]-=dt*(.35+i%5*.12);if(flakes[i]<1.3)flakes[i]=6.78}
    snow.attributes.position.needsUpdate=true
   }
+  if(!reduce)train.rotation.y+=dt*.24
+  bend(dt)
   group.rotation.y=angle;warm.intensity=19+zoom*12;renderer.render(scene,cam)
  }
  frame(0);renderer.setAnimationLoop(frame)

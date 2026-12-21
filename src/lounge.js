@@ -78,9 +78,86 @@ export function lounge(scene,lamp,glow){
    }
   }
  }
+ // A cedar sled and a scarf-wearing bear, just beyond the edge of the rug.
+ const oval=(a,b,c)=>new T.SphereGeometry(1,20,14).scale(a,b,c)
+ const fur=0xb2693f,black=0x201511
+ ground(-3.54,4.12,2.7,2.3)
+ for(const d of [-1,1]){
+  add(block(.105,.11,2.04,.045),brass,-3.54+d*.57,.12,4.12)
+  for(const z of [3.6,4.62])add(block(.1,.32,.12),red,-3.54+d*.57,.27,z)
+  add(new T.TorusGeometry(.22,.055,8,18,Math.PI),brass,-3.54+d*.57,.34,5.13,Math.PI/2,0,Math.PI/2)
+ }
+ for(let i=-2;i<=2;i++)add(block(.251,.11,1.9,.035),wood,-3.54+i*.27,.45,4.12)
+ add(oval(.49,.58,.37),fur,-3.54,1,4.06)
+ add(oval(.31,.39,.18),cream,-3.54,.97,4.29)
+ add(oval(.52,.46,.45),fur,-3.54,1.78,4.08)
+ for(const d of [-1,1]){
+  add(oval(.17,.18,.12),fur,-3.54+d*.38,2.12,4.08)
+  add(oval(.11,.11,.06),cream,-3.54+d*.38,2.12,4.16)
+  add(oval(.052,.056,.05),black,-3.54+d*.2,1.86,4.495)
+  add(oval(.19,.37,.2),fur,-3.54+d*.47,1.09,4.15,0,-.36,d*.32)
+  add(oval(.21,.23,.32),fur,-3.54+d*.29,.73,4.46)
+  add(oval(.14,.14,.045),cream,-3.54+d*.29,.74,4.75)
+ }
+ add(oval(.24,.16,.12),cream,-3.54,1.66,4.49)
+ add(oval(.087,.06,.045),black,-3.54,1.73,4.61)
+ add(new T.TorusGeometry(.367,.105,10,32),red,-3.54,1.395,4.07,0,Math.PI/2)
+ add(block(.19,.56,.075,.035),red,-3.3,1.17,4.48,0,-.14,.15)
+ // Brass lanterns, cushions and a checkered throw in the foreground.
+ for(const [x,z,h] of [[3.27,4.36,1.27],[4.18,4.61,.87],[-4.69,3.28,1.45]]){
+  ground(x,z,1.3,1.1)
+  for(const y of [.11,h])add(block(.69,.12,.69,.04),brass,x,y,z)
+  for(const i of [-1,1])for(const j of [-1,1])add(block(.048,h,.048),wood,x+i*.29,h/2,z+j*.29)
+  add(new T.ConeGeometry(.49,.34,4),wood,x,h+.215,z,Math.PI/4)
+  add(new T.TorusGeometry(.113,.024,8,20),brass,x,h+.45,z)
+  add(cylinder(.164,h*.44),cream,x,.17+h*.22,z)
+  add(oval(.064,.143,.064),0xffcc80,x,.29+h*.44,z)
+  glow(scene,x,.3+h*.44,z+.1,1.5)
+ }
+ lamp(3.67,1.06,4.41,0xff9c42,5,4)
+ add(block(2.32,.035,1.64,.015),red,1.18,.035,5.41)
+ for(let i=-3;i<=3;i++)add(block(.036,.008,1.63),cream,1.18+i*.32,.059,5.41)
+ for(let j=-2;j<=2;j++)add(block(2.3,.009,.036),brass,1.18,.063,5.41+j*.31)
+ add(block(.97,.28,.71,.135),cream,1.73,.21,5.34,.24)
+ add(block(.84,.3,.67,.14),moss,1.17,.39,5.46,-.29,0,-.3)
+ // A working miniature railway inside the carpet border.
+ for(const radius of [2.83,3.13])add(new T.TorusGeometry(radius,.024,6,100),brass,0,.082,0,0,Math.PI/2)
+ for(let i=0;i<82;i++){
+  const a=i*Math.PI/41
+  add(block(.085,.038,.52),wood,2.98*Math.sin(a),.051,2.98*Math.cos(a),a)
+ }
+ const train=new T.Group()
+ scene.add(train)
+ const material=new Map()
+ for(let i=0;i<3;i++){
+  const car=new T.Group(),a=-i*.303
+  car.rotation.y=a;car.position.set(2.98*Math.sin(a),.1,2.98*Math.cos(a));train.add(car)
+  function part(shape,color,x,y,z){
+   if(!material.has(color))material.set(color,new T.MeshStandardMaterial({color}))
+   const m=new T.Mesh(shape,material.get(color));car.add(m);m.position.set(x,y,z)
+  }
+  part(block(.84,.1,.42),wood,0,.19,0)
+  for(const x of [-.26,.26])part(cylinder(.113,.46).rotateX(Math.PI/2),black,x,.115,0)
+  if(!i){
+   part(cylinder(.167,.51).rotateZ(Math.PI/2),red,.153,.38,0)
+   part(cylinder(.077,.23),black,.29,.61,0)
+   part(cylinder(.106,.055),brass,.29,.73,0)
+   part(block(.32,.42,.38),moss,-.238,.44,0)
+   part(block(.395,.06,.46),red,-.238,.69,0)
+   part(block(.18,.17,.39),0xffcc80,-.24,.515,0)
+   glow(car,.43,.415,0,.37)
+  }else{
+   part(block(.72,.22,.38),i===1?moss:red,0,.34,0)
+   for(const d of [-1,1]){
+    part(block(.28,.21,.31),d===1?cream:red,d*.16,.545,0)
+    part(block(.05,.23,.32),brass,d*.16,.545,0)
+   }
+  }
+ }
  for(const [color,shapes] of batches){
   const geo=mergeGeometries(shapes)
   scene.add(new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.74,emissive:color===0xffcc80?0xd68739:0})))
   shapes.forEach(s=>s.dispose())
  }
+ return train
 }
