@@ -1,140 +1,127 @@
 import './style.css'
 import {content} from './content.js'
 const $=s=>document.querySelector(s)
-const audio=$('audio'),dialog=$('dialog'),view=$('#view'),music=$('#music')
-let started=false,play=false,openScene,items=[],index=0
+const audio=$('audio'),music=$('#music'),dialog=$('dialog'),view=$('#view')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let lift,opening=false,epoch=0,typing,loaded,muted=false,paused=false
 audio.volume=.38
 function sound(on){
- play=on
+ muted=!on
  if(!on){audio.pause();music.textContent='♫　Bật nhạc';return}
  music.textContent='♫　Đang tải…'
- audio.play().then(()=>music.textContent='♫　Tắt nhạc').catch(()=>{
-  if(play){play=false;music.textContent='♫　Thử lại'}
- })
+ audio.play().then(()=>music.textContent='♫　Tắt nhạc').catch(()=>music.textContent='♫　Thử lại')
 }
-music.onclick=()=>sound(!play)
-const portraits=[]
-let loading=true,failed=false
-const gallery=fetch('/api/gallery',{cache:'no-store'}).then(r=>{
- if(!r.ok)throw Error()
- return r.json()
-}).then(data=>{
- items=data.filter(x=>!x.video)
- const videos=data.filter(x=>x.video)
- videos.forEach((m,i)=>items.splice(Math.min(2+i*4,items.length),0,m))
- const strip=document.createElement('div')
- strip.id='strip'
- items.map((m,i)=>({...m,i})).filter(m=>!m.video).slice(0,3).forEach(m=>{
-  const b=document.createElement('button'),img=new Image()
-  b.setAttribute('aria-label','Ảnh '+(m.i+1))
-  img.loading='lazy';img.src=m.url;b.append(img);portraits.push({img,i:m.i})
-  b.onclick=()=>{index=m.i;album()}
-  strip.append(b)
- })
- if(strip.children.length)$('#actions').prepend(strip)
- if(started)openScene?.(portraits)
-}).catch(()=>{failed=true}).finally(()=>loading=false)
-function start(pos){
- if(Number.isInteger(pos))index=pos
- if(started)return album()
- started=true
- if(!play)sound(true)
- $('#hello').hidden=true
- $('#actions').hidden=false
- openScene?.(portraits)
+music.removeAttribute('aria-label')
+music.onclick=()=>sound(audio.paused)
+function gallery(){
+ return fetch('/api/gallery',{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw Error()
+  return r.json()
+ }).then(data=>{
+  const list=data.filter(m=>!m.video)
+  data.filter(m=>m.video).forEach((m,i)=>list.splice(2+4*i,0,m))
+  return list
+ }).catch(()=>[])
 }
-$('#start').onclick=start
-$('#album').onclick=album
-$('#letter').onclick=letter
-function clear(){
- const video=$('video')
- if(video){video.pause();video.removeAttribute('src');video.load()}
+function start(index=2){
+ if(opening||dialog.open)return
+ opening=true
+ if(audio.paused&&!muted)sound(true)
+ $('#hello').hidden=$('#actions').hidden=true
+ lift?.(index)
+ loaded=gallery()
+ setTimeout(()=>{
+  view.innerHTML='<div id="envelope"><button id="seal" aria-label="Mở thư"><b>♥</b></button><p>Chạm dấu sáp để mở thư</p></div>'
+  dialog.showModal()
+  $('#seal').onclick=read
+  opening=false
+ },reduced?0:1150)
+}
+$('#start').onclick=$('#again').onclick=()=>start()
+function cleanup(){
+ epoch++;clearInterval(typing)
+ view.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()})
  view.replaceChildren()
- if(!dialog.open)dialog.showModal()
+ dialog.className=''
+ lift?.(-1)
+ $('#actions').hidden=false
 }
-function close(){
- if(dialog.classList.contains('zoom')){
-  dialog.classList.remove('zoom')
-  if(dialog.dataset.returnTo==="letter")read();else album()
- }else dialog.close()
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=cleanup
+function playFilm(el){
+ el.muted=el.defaultMuted=el.playsInline=el.loop=true
+ el.controls=false;el.disablePictureInPicture=true
+ el.play().catch(()=>{})
 }
-$('#close').onclick=close
-dialog.onclose=()=>{$('video')?.pause();view.replaceChildren();dialog.classList.remove('zoom')}
-function zoom(img){
- img.onclick=()=>{
-  if(dialog.classList.contains('zoom'))return close()
-  dialog.classList.add('zoom')
-  const article=view.querySelector('article')
-  dialog.dataset.returnTo=article?"letter":"album"
-  view.replaceChildren(img)
-  img.onclick=()=>{dialog.classList.remove('zoom');article?read():album()}
- }
+function freeze(value){
+ paused=value
+ $('#rain').classList.toggle('paused',paused)
+ $('#stop').textContent=value?'Tiếp tục rơi':'Dừng ảnh rơi'
+ for(const el of view.querySelectorAll('video'))value?el.pause():playFilm(el)
 }
-async function album(){
- if(loading){
-  clear()
-  view.textContent='Đang mở album…'
-  await gallery
-  if(!dialog.open||view.textContent!=='Đang mở album…')return
+function scatter(items,run){
+ const rain=$('#rain')
+ if(!items.length){$('#stop').textContent='Tải lại kỷ niệm';$('#stop').onclick=()=>{loaded=gallery();read()};return}
+ let seq=0
+ function drop(){
+  if(!dialog.open||epoch!==run)return
+  const i=seq++,item=items[i%items.length]
+  const side=i%2,card=document.createElement('div')
+  card.className='print'
+  const media=document.createElement(item.video?'video':'img')
+  const turn=(side?1:-1)*(7+Math.random()*13)
+  card.style.setProperty('--tilt',turn+'deg')
+  card.style.setProperty('--lane',(side?89:11)+(Math.random()-.5)*8+'%')
+  card.style.setProperty('--drift',(side?-1:1)*(6+Math.random()*16)+'vw')
+  card.style.setProperty('--tape',['#8c293c','#34715c','#c5a05e'][i%3])
+  card.style.animationDuration=(9+Math.random()*1.6)+'s'
+  let visible=false
+  function release(){
+   if(visible||epoch!==run)return
+   visible=true
+   if(!card.isConnected)rain.append(card)
+   if(item.video&&!paused)playFilm(media)
+  }
+  if(item.video){
+   media.defaultMuted=media.muted=media.playsInline=media.loop=true
+   media.preload='metadata'
+   media.onloadedmetadata=()=>{card.style.visibility='';release()}
+  }else{media.alt='';media.onload=release}
+  media.onerror=()=>{if(media.hasAttribute('src'))card.remove()}
+  card.append(media)
+  media.src=item.url+(item.video?'#t=0.05':'')
+  if(item.video){rain.append(card);card.style.visibility='hidden';if(!paused)playFilm(media)}
+  card.onanimationend=()=>{card.remove();if(item.video){media.pause();media.removeAttribute('src');media.load()}}
  }
- clear()
- view.innerHTML='<small>ALBUM CỦA HAI ĐỨA</small><figure></figure><nav><button id="prev">←</button><span></span><button id="next">→</button></nav><input type="file" accept="image/*,video/*" multiple hidden><button id="choose">Chọn ảnh và video</button> <button id="mail">Thư ♡</button>'
- $('#choose').hidden=items.length>0
- const frame=$('figure'),m=items[index],list=items.length?items:content.media
- if(m){
-  const el=document.createElement(m.video?'video':'img')
-  if(m.video){
-   el.controls=true;el.playsInline=true;el.preload='metadata'
-   el.onplay=()=>audio.pause()
-   el.onpause=()=>{if(play)sound(true)}
-  }else zoom(el)
-  el.src=m.url
-  el.onerror=()=>{frame.textContent='Tệp này chưa mở được.'}
-  frame.append(el)
-  if(content.media[index]?.caption)frame.append(content.media[index].caption)
- }else{
-  frame.style.padding='42px 20px'
-  frame.textContent=(list[index].type==='video'?'▷  Video ':'♡  Ảnh ')+String(index+1).padStart(2,'0')
-  frame.insertAdjacentHTML('afterend',failed?'<p>Chưa kết nối được album. Hãy tải lại trang.</p>':'<p>Kho chưa có ảnh hoặc video phù hợp.</p>')
+ let last=0
+ function animate(t){
+  if(!dialog.open||epoch!==run)return
+  if(!paused&&!document.hidden&&(!last||t-last>1810)){last=t;drop()}
+  requestAnimationFrame(animate)
  }
- $('nav span').textContent=(index+1)+' / '+list.length
- function move(d){index=(index+d+list.length)%list.length;album()}
- $('#prev').onclick=()=>move(-1)
- $('#next').onclick=()=>move(1)
- let startX,startY
- frame.ontouchstart=e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY}
- frame.ontouchend=e=>{
-  const t=e.changedTouches[0],dx=t.clientX-startX
-  if(m?.video&&startY>frame.getBoundingClientRect().bottom-80)return
-  if(Math.abs(dx)>Math.max(48,Math.abs(t.clientY-startY)))move(dx<0?1:-1)
+ if(!reduced)requestAnimationFrame(animate)
+ else{
+  rain.classList.add('still')
+  for(let i=0;i<Math.min(4,items.length);i++)drop()
+  $('#stop').hidden=true
  }
- $('#mail').onclick=letter
- $('#choose').onclick=()=>$('input').click()
- $('input').onchange=e=>{
-  const files=[...e.target.files].filter(f=>/^(image|video)\//.test(f.type))
-  if(!files.length)return
-  items.forEach(m=>URL.revokeObjectURL(m.url))
-  items=files.map(f=>({url:URL.createObjectURL(f),video:f.type.startsWith('video')}))
-  index=0;album()
- }
-}
-function letter(){
- clear()
- view.innerHTML='<button id="seal" aria-label="Mở thư"><b>♥</b></button><p>Chạm dấu sáp để mở thư</p>'
- $('#seal').onclick=read
 }
 async function read(){
- await gallery
- if(!dialog.open)return
- clear()
- view.innerHTML='<article><p></p><address></address></article><br><button id="back">Về album</button>'
- $('article p').textContent=content.letter.replace('[biệt danh]',content.nickname)
- $('address').textContent=content.sender
- const photo=[...items].reverse().find(m=>!m.video)
- if(photo){const img=new Image();img.src=photo.url;$('article').prepend(img);zoom(img)}
- $('#back').onclick=album
+ const run=++epoch
+ clearInterval(typing);paused=false
+ dialog.className='reading'
+ view.innerHTML='<div id="rain" aria-hidden="true"></div><article><small>✦　 MERRY CHRISTMAS　 ✦</small><h2>Gửi em,</h2><p></p><address></address><div class="heart">♥</div></article><button id="stop">Dừng ảnh rơi</button>'
+ const body=$('article p'),words=content.letter.replace('[biệt danh]',content.nickname).split(' ')
+ const finish=()=>{clearInterval(typing);body.textContent=words.join(' ');$('address').textContent=content.sender}
+ let count=0
+ $('article').onclick=finish
+ if(reduced)finish()
+ else typing=setInterval(()=>{body.textContent=words.slice(0,++count).join(' ');if(count>=words.length)finish()},85)
+ $('#stop').onclick=()=>freeze(!paused)
+ const items=await loaded
+ if(epoch===run&&dialog.open)scatter(items,run)
 }
 window.goal=34
-import('./journey.js').then(mod=>{openScene=mod.room($('#room'),start);if(started)openScene(portraits)}).catch(()=>{
- $('#room').innerHTML='<div style="text-align:center;margin-top:12vh;font-size:52px;color:#ffdc89">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div>'
+import('./journey.js').then(mod=>{lift=mod.room($('#room'),start)}).catch(()=>{
+ $('#room').innerHTML='<div class="fallback">✦<br>⁂<br>⁂⁂<br>⁂⁂⁂</div>'
 }).finally(()=>requestAnimationFrame(()=>window.goal=100))

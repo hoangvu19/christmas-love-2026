@@ -35,13 +35,14 @@ export function room(host,select){
  scene.add(new T.HemisphereLight(0xffecd4,0x784042,1.25))
  const moon=new T.DirectionalLight(0xb7dbff,1.4)
  moon.position.set(-4,7,3);scene.add(moon)
- const hearth=lamp(4.35,1,-2,0xff751d,31,7)
+ const burst=new T.Sprite(halo.clone());scene.add(burst)
+ const hearth=lamp(3.5,1.1,-1.9,0xff7417,31,7)
  const warm=lamp(1,3,3,0xffbc69,19,9)
  lamp(-3,4,-2,0x9fcafe,16,8)
  // Walnut planks, raised wall mouldings and an inset winter window
  for(let i=-19;i<20;i++)box(i*.63,-.09,0,.623,.16,23,i%2?0x72452e:0x67412e)
- box(0,5,-6,32,12,.2,0x17403b)
- for(let i=-10;i<=10;i++)box(i*1.35,4,-5.8,.055,8,.12,oak)
+ box(0,5,-6,32,18,.2,0x17403b)
+ for(let i=-10;i<=10;i++)box(i*1.35,5,-5.8,.055,16,.12,oak)
  for(let y of [.16,1.5,7.55])box(0,y,-5.7,30,.15,.24,oak)
  box(-3,4,-5.45,5.2,5.65,.15,ice)
  put(scene,ball,lit(0xffedcc),-4.1,5.85,-5.28).scale.set(.48,.48,.03)
@@ -58,14 +59,28 @@ export function room(host,select){
  for(let y of [1.2,3.7,5.4,6.8])box(-3,y,-4.3,5.5,.13,.2,oak)
  box(-3,1.1,-4.3,5.8,.18,.74,0xae7341)
  for(let i=0;i<18;i++)box(-6.8+i*.105,3.8,-4+.12*Math.sin(i*2),.115,7.6,.2,wine)
+ const first=scene.children.length
  box(4.5,1.46,-4.1,4.2,2.95,1.65,0xbd9064)
  box(4.5,1.2,-3.24,2.95,2.32,.15,0x1b1011)
  box(4.5,3,-4.05,4.65,.25,2,oak)
- for(let i=0;i<10;i++){
-  let x=3.36+i*.25
-  put(scene,new T.ConeGeometry(.19,.56+rnd()*.9,9),lit(i%2?0xffac32:0xff7122),x,.62,-3).rotation.z=.23*Math.sin(i)
-  glow(scene,x,.76,-2.74,1.7)
+ // Mantel, cast iron grate, split logs, moving tongues of fire
+ for(let y of [.12,.29,2.66,2.86])box(4.5,y,-3.13,4.46,.145,.53,oak)
+ for(let x of [2.72,6.28]){
+  box(x,1.48,-3.13,.36,2.34,.25,0x995837)
+  for(let y of [.49,2.43])box(x,y,-3.08,.54,.13,.32,gold)
  }
+ for(let i=0;i<4;i++){
+  const log=put(scene,new T.CylinderGeometry(.13,.16,1.95,12),mat(0x3d2017),4.46,.31+i*.09,-2.9+i*.065)
+  log.rotation.set(0,i%2?.28:-.28,pi*.5+(i%2?.11:-.11))
+ }
+ const flames=[]
+ for(let i=0;i<19;i++){
+  const x=3.38+i*.124,h=.53+rnd()*.89
+  const f=put(scene,ball,lit(i%3?0xff7716:0xffd345),x,.65,-2.91+rnd()*.19)
+  f.scale.set(.15,h/2,.12);flames.push({f,h});glow(scene,x,.8,-2.58,1.18)
+ }
+ for(let x=3.4;x<5.72;x+=.27)box(x,.48,-2.32,.038,.81,.04,0x201617)
+ box(4.5,.77,-2.31,2.53,.052,.05,0x201617)
  for(let x of [2.8,3.15,5.7,6.05]){
   const h=.35+rnd()*.52
   box(x,3.1+h/2,-3.6,.18,h,.18,0xffe1ab)
@@ -73,6 +88,19 @@ export function room(host,select){
  }
  put(scene,new T.TorusGeometry(1.14,.25,12,60),mat(0x125436),4.5,5.32,-5)
  for(let i=0;i<24;i++)put(scene,ball,i%3?gold:wine,4.5+1.14*Math.cos(i*pi/12),5.32+1.14*Math.sin(i*pi/12),-4.74).scale.setScalar(.1)
+ const mantel=scene.children.slice(first)
+ for(const obj of mantel)obj.position.x-=.87
+ // Pine garland and brass light strings
+ for(let i=0;i<35;i++){
+  const x=1.45+i*.13,y=3.16-.24*Math.abs(Math.sin(i*pi/17))
+  put(scene,ball,i%6===2?wine:mat(0x164734),x,y,-2.98).scale.setScalar(.135)
+  if(i%3===0)glow(scene,x,y,-2.8,.53)
+ }
+ for(let i=0;i<32;i++){
+  const x=-6.4+i*.41,y=7.65-.65*Math.abs(Math.sin(i*pi/10))
+  put(scene,ball,lit(0xffd698),x,y,-4.05).scale.setScalar(.048)
+  glow(scene,x,y,-4,.67)
+ }
  for(let i=0;i<3;i++){
   const rug=put(scene,new T.CircleGeometry(3.4-i*.09,96),i===1?gold:wine,0,.012+i*.006,0)
   rug.rotation.x=-pi/2
@@ -113,40 +141,22 @@ export function room(host,select){
  glow(scene,0,6.36,.19,2.3)
  for(let [x,z,w,h,color] of [[-1.65,1.05,.87,.98,wine],[-.75,1.94,1,.59,pearl],[.38,2,1.02,.86,wine],[1.54,1.27,.92,.67,mat(0x185244)]]){
   const p=new T.Group();parcels.add(p);p.position.set(x,.04,z);p.rotation.y=x*.23
-  box(0,h/2,0,w,h,w,color,p);box(0,h,0,w+.05,.12,w+.05,color,p)
-  box(0,h/2,0,.13,h+.16,w+.07,gold,p);box(0,h/2,0,w+.07,h+.16,.13,gold,p)
-  for(let k of [-1,1]){let bow=put(p,new T.TorusGeometry(.132,.031,8,24),gold,k*.14,h+.19,0);bow.scale.set(1.3,.65,1);bow.rotation.z=k*.5}
- }
- const frames=[]
- function hang(images){
-  if(frames.length)return
-  images.forEach(({img,i},j)=>{
-   const f=new T.Group(),a=[-.74,.38,-.22][j],y=[2.38,3.18,4.28][j],r=2.58-(y-.7)*.375
-   f.position.set(r*Math.sin(a),y,r*Math.cos(a))
-   f.rotation.set(0,a,[.12,-.1,.08][j])
-   group.add(f);frames.push(f);f.userData.index=i
-   box(0,0,0,.69,.85,.05,gold,f)
-   box(0,0,.036,.64,.8,.025,lit(0xfff3d9),f)
-   box(0,.57,0,.014,.31,.014,gold,f)
-   const paint=()=>{
-    const w=img.naturalWidth,h=img.naturalHeight
-    if(!w||!h)return
-    const c=document.createElement('canvas'),ratio=Math.min(480/w,600/h)
-    c.width=w*ratio;c.height=h*ratio
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height)
-    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-    const size=Math.min(.586/w,.71/h)
-    put(f,new T.PlaneGeometry(w*size,h*size),new T.MeshBasicMaterial({map,toneMapped:false}),0,.014,.055)
-   }
-   if(img.complete)paint();else img.addEventListener('load',paint,{once:true})
-  })
+  box(0,h/2,0,w,h,w,color,p);const lid=new T.Group()
+  lid.position.y=h;lid.userData.base=h;p.userData.lid=lid;p.add(lid)
+  box(0,0,0,w+.06,.145,w+.06,color,lid)
+  box(0,0,0,.135,.15,w+.07,gold,lid)
+  box(0,0,0,w+.07,.15,.135,gold,lid)
+  box(0,h+.002,0,w*.86,.01,w*.86,lit(0xffdc83),p)
+  box(0,h/2,0,.13,h,w+.07,gold,p);box(0,h/2,0,w+.07,h,.13,gold,p)
+  for(let k of [-1,1]){let bow=put(lid,new T.TorusGeometry(.132,.031,8,24),gold,k*.14,.19,0);bow.scale.set(1.3,.65,1);bow.rotation.z=k*.5}
  }
  window.goal=78
  let wide,zoom=0,open=false,drag,angle=0,prev=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
  function resize(){
   cam.aspect=innerWidth/innerHeight;wide=cam.aspect>=1.2
-  cam.fov=wide?44:Math.max(46,2*Math.atan(.235/cam.aspect)*180/pi)
+  cam.fov=Math.max(39,2*Math.atan(.26/cam.aspect)*180/pi)
+  cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(wide?.042:.112),innerWidth,innerHeight)
   cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)
  }
  resize();addEventListener('resize',resize)
@@ -159,19 +169,40 @@ export function room(host,select){
   if(!tap)return
   const ray=new T.Raycaster()
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
-  for(const f of frames){
-   if(f.getWorldPosition(new T.Vector3()).z>0&&ray.intersectObject(f,true).length){select(f.userData.index);return}
+  const hit=ray.intersectObject(parcels,true)[0]
+  if(hit){
+   let p=hit.object
+   while(p.parent!==parcels)p=p.parent
+   select(parcels.children.indexOf(p))
   }
-  if(ray.intersectObject(parcels,true).length)select()
+ }
+ let chosen=null,elapsed=0
+ function lift(index){
+  if(chosen){chosen.rotation.set(0,0,0);chosen.position.y=chosen.userData.base}
+  chosen=parcels.children[index]?.userData.lid||null
+  elapsed=0;open=!!chosen
  }
  function frame(t){
   if(document.hidden||document.querySelector('dialog[open]'))return
   const dt=Math.min(.05,(t-prev)/1000);prev=t
   zoom+=((open?1:0)-zoom)*(reduce?1:dt*3)
-  cam.position.set(0,3.5-zoom*.9,(wide?10.7:11.8)-zoom*.95)
-  cam.lookAt(wide?-cam.aspect*1.82:0,wide?3.1-zoom*.5:1.79+zoom*.53,0)
+  cam.position.set(0,7.7+zoom,14.6-zoom*1.25)
+  cam.lookAt(0,3.22-zoom*.72,0)
+  if(chosen){
+   elapsed+=dt
+   const u=reduce?1:Math.min(1,elapsed/1.05),k=1-(1-u)**3
+   chosen.position.y=chosen.userData.base+1.24*k+.17*Math.sin(u*pi)
+   chosen.rotation.set(-.68*k,0,.24*k)
+   burst.position.copy(chosen.parent.position);burst.position.y+=chosen.userData.base+.15
+   burst.scale.setScalar(2.6*k);burst.material.opacity=.85*k
+  }else burst.material.opacity=0
   if(!reduce){
    if(!drag)angle+=dt*.075
+   for(const {f,h} of flames){
+    const phase=t*.006+f.position.x*8
+    f.scale.y=h*(.42+.12*Math.sin(phase)+.05*Math.cos(phase*2.2))
+    f.position.y=.46+f.scale.y;f.rotation.z=.22*Math.cos(phase)
+   }
    hearth.intensity=33+Math.sin(t*.008)*4
    halo.opacity=.84+.14*Math.sin(t*.003)
    for(let i=1;i<900;i+=3){flakes[i]-=dt*(.35+i%5*.12);if(flakes[i]<1.3)flakes[i]=6.78}
@@ -180,5 +211,5 @@ export function room(host,select){
   group.rotation.y=angle;warm.intensity=19+zoom*12;renderer.render(scene,cam)
  }
  frame(0);renderer.setAnimationLoop(frame)
- return images=>{open=true;hang(images)}
+ return lift
 }
