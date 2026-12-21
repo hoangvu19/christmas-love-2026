@@ -174,59 +174,79 @@ export function room(host,select){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return {mesh,rest:mesh.instanceMatrix.array.slice()}
  })
- const ornaments=group.children.filter(obj=>!obj.isInstancedMesh).map(obj=>({obj,rest:obj.position.clone()}))
- let sway=0,lean=0,vx=0,vz=0,still=true
+ const ornaments=group.children.filter(obj=>!obj.isInstancedMesh).map(obj=>({obj,rest:obj.position.clone(),orientation:obj.quaternion.clone()}))
+ // Arc-length preserving spine, adapted from christmas-2026-/ChristmasScene.
+ const L=6.35
+ let sway=0,lean=0,vx=0,vz=0,still=true,turning=0
+ const tip=new T.Vector3(0,L,0),point=new T.Vector3(),q=new T.Quaternion()
+ const pivot=new T.Vector3(0,L,0)
  function bend(dt){
-  const held=drag?.mode==='bend'
-  if(still&&!held&&!vx&&!vz)return
-  // Follow the pointer directly. Only the released tree uses a spring.
-  if(held){
-   sway=drag.dx;lean=drag.dz;vx=vz=0
-  }else{
-   for(let k=0;k<4;k++){
-    const step=dt/4
-    vx+=(-52*sway-4.6*vx)*step
-    vz+=(-52*lean-4.6*vz)*step
-    sway+=vx*step;lean+=vz*step
-   }
+  const tx=drag?.dx||0,tz=drag?.dz||0
+  if(still&&!tx&&!tz&&!vx&&!vz)return
+  if(reduce){sway=tx;lean=tz;vx=vz=0}
+  else for(let left=dt;left>0;){
+   const step=Math.min(left,1/120);left-=step
+   vx+=((tx-sway)*55-vx*5.8)*step
+   vz+=((tz-lean)*55-vz*5.8)*step
+   sway+=vx*step;lean+=vz*step
   }
-  still=!held&&Math.abs(sway)+Math.abs(lean)+Math.abs(vx)+Math.abs(vz)<.003
+  still=!tx&&!tz&&Math.abs(sway)+Math.abs(lean)+Math.abs(vx)+Math.abs(vz)<.003
   if(still)sway=lean=vx=vz=0
-  // +Z points toward the viewer. Compensate for perspective so the
-  // star tracks the finger even when dragging up or diagonally.
-  const distance=cam.position.z
-  const depth=.85*lean, ratio=1-depth/distance
-  const horizontal=sway*ratio
-  const dip=.68*lean*ratio-(cam.position.y-6.35)*depth/distance
-  const x=Math.cos(angle)*horizontal-Math.sin(angle)*depth
-  const z=Math.sin(angle)*horizontal+Math.cos(angle)*depth
+  const arc=Math.min(1.65,Math.hypot(sway,lean)*.53)
+  const len=Math.hypot(sway,lean*.95)||1
+  const wx=sway/len,wz=lean*.95/len
+  // Rotate the bend direction back into the spinning tree's local frame.
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const dx=c*wx-s*wz,dz=s*wx+c*wz
+  let sin,cos,radial,vertical
+  function section(y){
+   const h=Math.min(1,Math.max(0,y/L)),a=arc*h
+   sin=Math.sin(a);cos=Math.cos(a)
+   radial=arc?L*(1-cos)/arc:0
+   vertical=arc?L*sin/arc:y
+  }
+  function transform(x,y,z,position){
+   const delta=(cos-1)*(dx*x+dz*z)+sin*y+(position?radial:0)
+   return point.set(x+dx*delta,cos*y-sin*(dx*x+dz*z)+(position?vertical:0),z+dz*delta)
+  }
   for(const {mesh,rest} of dynamic){
    const m=mesh.instanceMatrix.array
-   for(let i=12;i<m.length;i+=16){
-    const t=(rest[i+1]/6.35)**2
-    m[i]=rest[i]+x*t;m[i+1]=rest[i+1]-dip*t;m[i+2]=rest[i+2]+z*t
+   for(let i=0;i<m.length;i+=16){
+    section(rest[i+13])
+    for(let j=i;j<i+12;j+=4)transform(rest[j],rest[j+1],rest[j+2],false).toArray(m,j)
+    transform(rest[i+12],0,rest[i+14],true).toArray(m,i+12)
    }
    mesh.instanceMatrix.needsUpdate=true
   }
-  for(const {obj,rest} of ornaments){
-   const t=(rest.y/6.35)**2
-   obj.position.set(rest.x+x*t,rest.y-dip*t,rest.z+z*t)
+  for(const {obj,rest,orientation} of ornaments){
+   section(rest.y)
+   obj.position.copy(transform(rest.x,0,rest.z,true))
+   if(!obj.isSprite){
+    const half=.5*arc*Math.min(1,rest.y/L),k=Math.sin(half)
+    obj.quaternion.set(dz*k,0,-dx*k,Math.cos(half)).multiply(orientation)
+   }
   }
-  topper.position.set(horizontal,-dip,depth)
-  topper.rotation.z=-sway*.12
-  topper.position.x+=6.35*Math.sin(topper.rotation.z)
-  topper.position.y+=6.35*(1-Math.cos(topper.rotation.z))
+  section(L)
+  tip.set(wx*radial,vertical,wz*radial)
+  const k=Math.sin(arc/2)
+  q.set(wz*k,0,-wx*k,Math.cos(arc/2))
+  topper.quaternion.copy(q)
+  topper.position.copy(tip).sub(point.copy(pivot).applyQuaternion(q))
  }
  function treeHit(e){
-  const top=topper.localToWorld(new T.Vector3(0,6.7,0)).project(cam)
-  const bottom=new T.Vector3(0,.56,0).project(cam)
-  const h=(bottom.y-top.y)*innerHeight/2
-  const f=(e.clientY-(1-top.y)*innerHeight/2)/h
-  const center=innerWidth*(1+top.x*(1-f))/2
-  if(f<-.05||f>1||Math.abs(e.clientX-center)>Math.max(26,h*(.09+.31*f)))return null
-  return {scale:6.35/h,side:e.clientX>=center?1:-1}
+  const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2
+  const p=point.copy(tip).project(cam)
+  const nearTip=Math.abs(x-p.x)<.28&&Math.abs(y-p.y)<.25
+  const depth=cam.position.distanceTo(tip)
+  const units=2*depth*Math.tan(cam.fov*pi/360)/innerHeight
+  for(let i=0;i<=16;i++){
+   const h=i/16,w=h*h
+   p.set(tip.x*w,L*h+(tip.y-L)*w,tip.z*w).project(cam)
+   const radius=(2.1*Math.pow(1-h,1.12)+.24)*2/(units*innerWidth)
+   if(Math.abs(x-p.x)<radius&&Math.abs(y-p.y)<.14)return {nearTip,units}
+  }
+  return null
  }
-
  for(let [x,z,w,h,color] of [[-1.65,1.05,.87,.98,wine],[-.75,1.94,1,.59,pearl],[.38,2,1.02,.86,wine],[1.54,1.27,.92,.67,mat(0x185244)]]){
   const p=new T.Group();parcels.add(p);p.position.set(x,.04,z);p.rotation.y=x*.23
   box(0,h/2,0,w,h,w,color,p);const lid=new T.Group()
@@ -257,27 +277,37 @@ export function room(host,select){
  resize();addEventListener('resize',resize)
  let pending=null
  const cancelTap=()=>{if(pending)clearTimeout(pending.timer);pending=null}
+ function giftAt(e){
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+  const hit=ray.intersectObject(parcels,true)[0]
+  if(!hit)return -1
+  let p=hit.object
+  while(p.parent!==parcels)p=p.parent
+  return parcels.children.indexOf(p)
+ }
  host.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||open){drag=null;cancelTap();return}
   host.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:angle,time:e.timeStamp,moved:false,tree:treeHit(e),dx:0,dz:0}
-  if(drag.tree){drag.dx=drag.baseX=sway;drag.dz=drag.baseZ=lean;drag.mode='bend';vx=vz=0}
+  const gift=giftAt(e),tree=gift<0?treeHit(e):null
+  drag={id:e.pointerId,x:e.clientX,last:e.clientX,y:e.clientY,time:e.timeStamp,moved:false,tree,gift,mode:tree?.nearTip?'bend':null,dx:0,dz:0}
+  if(tree&&!reduce)vx+=(e.clientX<innerWidth/2?1:-1)*2.2
  }
  host.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return
-  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){drag.moved=true;cancelTap()}
-  if(!drag.moved)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-  if(!drag.mode)drag.mode='spin'
-  if(drag.mode==='spin')angle=drag.start+dx*.011
+  if(Math.hypot(dx,dy)>8){drag.moved=true;cancelTap()}
+  if(!drag.moved||drag.gift>=0)return
+  if(!drag.mode)drag.mode=!drag.tree||Math.abs(dx)>Math.abs(dy)*1.25?'rotate':'bend'
+  if(drag.mode==='rotate')turning+=(e.clientX-drag.last)*(drag.tree ? .012 : .009)
   else{
-   const limit=reduce?.52:1.92
-   drag.dx=T.MathUtils.clamp(drag.baseX+dx*drag.tree.scale,-limit,limit)
-   drag.dz=T.MathUtils.clamp(drag.baseZ+dy*drag.tree.scale/.68,-limit,limit)
-   sway=drag.dx;lean=drag.dz;still=false
+   drag.dx=T.MathUtils.clamp(dx*drag.tree.units,-2.2,2.2)
+   drag.dz=T.MathUtils.clamp(dy*drag.tree.units,-.8,2.8)
   }
+  drag.last=e.clientX
  }
  host.onpointercancel=()=>{drag=null;cancelTap()}
+ host.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
  host.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return
   const down=drag;drag=null
@@ -287,16 +317,7 @@ export function room(host,select){
    cancelTap();switchView();return
   }
   cancelTap()
-  const ray=new T.Raycaster()
-  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
-  const hit=ray.intersectObject(parcels,true)[0]
-  let index=-1
-  if(hit){
-   let p=hit.object
-   while(p.parent!==parcels)p=p.parent
-   index=parcels.children.indexOf(p)
-  }
-  if(index<0&&down.tree&&!reduce){vx=down.tree.side*2.1;vz=1.1}
+  const index=down.gift===giftAt(e)?down.gift:-1
   pending={x,y,time,timer:setTimeout(()=>{
    pending=null
    if(index>=0&&!open)select(index)
@@ -325,13 +346,14 @@ export function room(host,select){
    burst.scale.setScalar(2.6*k);burst.material.opacity=.85*k
   }else burst.material.opacity=0
   if(!reduce){
-   if(!drag)angle+=dt*.075
+   if(!drag||(drag.tree&&drag.mode!=='rotate'))turning+=dt*.115
    burn(t)
    halo.opacity=.84+.14*Math.sin(t*.003)
    for(let i=1;i<900;i+=3){flakes[i]-=dt*(.35+i%5*.12);if(flakes[i]<1.3)flakes[i]=6.78}
    snow.attributes.position.needsUpdate=true
   }
   if(!reduce)train.rotation.y+=dt*.24
+  angle=reduce?turning:angle+(turning-angle)*(1-Math.pow(.88,dt*60))
   bend(dt)
   group.rotation.y=angle;warm.intensity=19+zoom*12;renderer.render(scene,cam)
  }
